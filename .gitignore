@@ -1,0 +1,9 @@
+# 비밀값·빌드 산출물
+cloudflare/.dev.vars
+cloudflare/node_modules/
+cloudflare/.wrangler/
+java/target/
+java/src/main/resources/config.properties
+.idea/
+*.iml
+.vscode/

@@ -1,0 +1,8 @@
+# 로컬 테스트용(npm run dev). 복사해서 .dev.vars 로 만들고 값을 채우세요. GitHub에 올리지 마세요.
+SUPABASE_URL=https://xxxx.supabase.co
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_KEY=
+DEVICE_SECRET=긴-무작위-문자열(32자-이상)
+ADMIN_EMAILS=내이메일@example.com,남편이메일@example.com
+GITHUB_REPO=naute0/study
+GITHUB_TOKEN=

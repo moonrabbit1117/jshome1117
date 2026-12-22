@@ -1,0 +1,10 @@
+{
+  "name": "jshome1117",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx wrangler pages dev public",
+    "deploy": "npx wrangler pages deploy public --project-name jshome1117",
+    "test": "node test/flow.test.mjs"
+  }
+}

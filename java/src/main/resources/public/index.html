@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[회사명] | [한 줄 소개]</title>
+<meta name="description" content="[회사명]을 소개하는 페이지입니다.">
+<!-- 수정 안내: 대괄호 [ ] 로 표시된 부분을 실제 내용으로 바꾸면 됩니다. 이메일/전화번호는 문의 섹션에 있습니다. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#FAFBFA; --mint:#E6F0EC; --ink:#17211E; --muted:#4F5F59;
+  --pine:#1E5B4F; --pine-dark:#154239; --rule:#CFDAD5;
+  --serif:"Noto Serif KR","Nanum Myeongjo","Batang",serif;
+  --sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.75 var(--sans);word-break:keep-all}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--pine);outline-offset:3px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+.brand{font:700 1.15rem var(--serif);text-decoration:none}
+nav a{margin-left:24px;text-decoration:none;color:var(--muted);font-weight:500}
+nav a:hover{color:var(--pine)}
+.hero{background:var(--mint);padding:72px 0 80px}
+.hero h1{font:700 clamp(2rem,5.2vw,3.5rem)/1.3 var(--serif);letter-spacing:-.01em;margin:0 0 20px;max-width:18em}
+.hero p{font-size:1.125rem;color:var(--muted);max-width:34em;margin:0 0 32px}
+.btn{display:inline-block;padding:13px 26px;border-radius:4px;background:var(--pine);color:#fff;text-decoration:none;font-weight:500}
+.btn:hover{background:var(--pine-dark)}
+.btn.ghost{background:transparent;color:var(--pine);border:1.5px solid var(--pine);margin-left:10px}
+.btn.ghost:hover{background:#fff}
+section{padding:72px 0}
+h2{font:700 clamp(1.5rem,3.2vw,2rem)/1.35 var(--serif);margin:0 0 32px}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
+.items div{border-top:3px solid var(--pine);padding-top:16px}
+.items h3{font:600 1.15rem var(--serif);margin:0 0 8px}
+.items p{margin:0;color:var(--muted)}
+.about{border-top:1px solid var(--rule)}
+.about .cols{display:grid;grid-template-columns:3fr 2fr;gap:56px}
+.about p{margin:0;max-width:36em}
+dl{margin:0}
+dl div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
+dt{color:var(--muted)} dd{margin:0;font-weight:500}
+.contact{background:var(--mint)}
+.contact p{margin:0 0 24px;max-width:32em}
+.contact .info{margin-top:24px;color:var(--muted)}
+footer{padding:28px 0;color:var(--muted);font-size:.875rem}
+@media (max-width:720px){
+  .items,.about .cols{grid-template-columns:1fr;gap:28px}
+  .hero{padding:48px 0 56px} section{padding:52px 0}
+  nav a{margin-left:16px}
+  .btn.ghost{margin:12px 0 0}
+}
+.navbtn{margin-left:24px;font:500 1rem var(--sans);background:none;border:0;color:var(--pine);cursor:pointer;padding:0}
+.navbtn:hover{text-decoration:underline}
+nav a[hidden]{display:none}
+dialog{border:0;border-radius:6px;padding:28px;width:min(360px,calc(100% - 32px));background:var(--paper);color:var(--ink)}
+dialog::backdrop{background:rgba(23,33,30,.5)}
+dialog h2{font-size:1.4rem;margin:0 0 20px}
+label{display:block;font-weight:500;margin-bottom:14px}
+input{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;border:1px solid var(--rule);border-radius:4px;background:#fff}
+.err{color:#A12B2B;min-height:1.5em;margin:0 0 12px;font-size:.9375rem}
+.row{display:flex;gap:10px;justify-content:flex-end}
+.row .btn{margin:0;font:inherit;font-weight:500;cursor:pointer;border:0}
+.row .btn.ghost{border:1.5px solid var(--pine)}
+#study{border-top:1px solid var(--rule)}
+.meta{color:var(--muted);font-size:.9rem}
+.issue{border-top:1px solid var(--rule);padding:18px 0}
+.issue h3{font:600 1.1rem var(--serif);margin:0 0 4px}
+.issue h3 a{text-decoration:none}
+.issue h3 a:hover{color:var(--pine)}
+.tag{display:inline-block;padding:0 8px;border:1px solid var(--rule);border-radius:99px;font-size:.8125rem;margin-left:6px}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--pine);font-weight:500}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .9375rem/1.7 var(--sans);background:var(--mint);padding:14px 16px;border-radius:4px;margin:10px 0 0}
+.md{margin-top:12px;overflow-wrap:anywhere}
+.md h1,.md h2,.md h3,.md h4{font:600 1.05rem var(--serif);margin:20px 0 8px}
+.md h1{font-size:1.25rem}.md h2{font-size:1.15rem}
+.md p,.md ul,.md ol{margin:8px 0}
+.md ul,.md ol{padding-left:1.4em}
+.md ul.contains-task-list{list-style:none;padding-left:0}
+.md code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--mint);padding:1px 5px;border-radius:3px}
+.md pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.875rem;white-space:pre;overflow-x:auto}
+.md pre code{background:none;padding:0}
+.md blockquote{margin:10px 0;padding:2px 14px;border-left:3px solid var(--pine);color:var(--muted)}
+.md table{border-collapse:collapse;display:block;overflow-x:auto}
+.md th,.md td{border:1px solid var(--rule);padding:6px 10px}
+.md img{max-width:100%;height:auto}
+.md hr{border:0;border-top:1px solid var(--rule)}
+.md .anchor,.md .octicon{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="#top">[회사명]</a>
+    <nav aria-label="주요 메뉴"><a href="#service">서비스</a><a href="#about">소개</a><a href="#contact">문의</a><a href="http://172.30.1.97:8800/#overview" target="_blank" rel="noopener">대시보드</a><a href="#study" id="navStudy" hidden>학습 기록</a><button type="button" class="navbtn" id="authBtn">로그인</button></nav>
+  </header>
+</div>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <h1>[누구]를 위해 [무엇]을 더 쉽게 만듭니다</h1>
+      <p>[회사명]은 [서비스 이름]을 만들고 운영합니다. 복잡한 과정을 줄이고, 필요한 결과에 바로 닿을 수 있게 돕습니다.</p>
+      <a class="btn" href="#contact">문의하기</a><a class="btn ghost" href="#service">서비스 보기</a>
+    </div>
+  </div>
+
+  <section id="service">
+    <div class="wrap">
+      <h2>이런 일을 합니다</h2>
+      <div class="items">
+        <div><h3>[핵심 기능 1]</h3><p>[이 기능으로 사용자가 무엇을 할 수 있는지 한두 문장으로 설명합니다.]</p></div>
+        <div><h3>[핵심 기능 2]</h3><p>[이 기능으로 사용자가 무엇을 할 수 있는지 한두 문장으로 설명합니다.]</p></div>
+        <div><h3>[핵심 기능 3]</h3><p>[이 기능으로 사용자가 무엇을 할 수 있는지 한두 문장으로 설명합니다.]</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="about">
+    <div class="wrap cols">
+      <div>
+        <h2>[회사명]은 이런 팀입니다</h2>
+        <p>[회사나 팀이 어떤 문제를 풀기 위해 시작되었는지, 지금 어떤 일을 하고 있는지 소개하는 짧은 글을 넣습니다.]</p>
+      </div>
+      <dl>
+        <div><dt>설립</dt><dd>[연도]</dd></div>
+        <div><dt>위치</dt><dd>[도시]</dd></div>
+        <div><dt>팀 규모</dt><dd>[인원]명</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="study" hidden>
+    <div class="wrap">
+      <h2>매일 3문제, 정보처리기사 학습 기록</h2>
+      <p class="meta">GitHub 저장소의 이슈를 불러와 보여줍니다. <a href="https://github.com/naute0/study/issues" target="_blank" rel="noopener">GitHub에서 전체 보기</a></p>
+      <div id="issues" aria-live="polite">불러오는 중…</div>
+    </div>
+  </section>
+
+  <section id="contact" class="contact">
+    <div class="wrap">
+      <h2>문의하기</h2>
+      <p>도입 상담, 제휴, 기타 궁금한 점을 보내 주세요. 확인 후 회신드립니다.</p>
+      <a class="btn" href="mailto:hello@example.com">이메일 보내기</a>
+      <div class="info">이메일 hello@example.com<br>전화 [000-0000-0000]</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 [회사명]. All rights reserved.</div>
+</footer>
+<dialog id="loginDlg" aria-labelledby="loginTitle">
+  <form id="loginForm">
+    <h2 id="loginTitle">로그인</h2>
+    <label>아이디<input id="uid" autocomplete="username" required></label>
+    <label>비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="err" role="alert"></p>
+    <div class="row"><button type="button" class="btn ghost" id="cancel">취소</button><button type="submit" class="btn">로그인</button></div>
+  </form>
+</dialog>
+<script>
+const $=id=>document.getElementById(id);
+let loaded=false,authed=false;
+function setAuth(on){
+  authed=on;$('study').hidden=!on;$('navStudy').hidden=!on;
+  $('authBtn').textContent=on?'로그아웃':'로그인';
+  if(on&&!loaded){loaded=true;loadIssues();}
+  if(!on){loaded=false;$('issues').textContent='불러오는 중…';}
+}
+async function loadIssues(){
+  const box=$('issues');
+  try{
+    const r=await fetch('/api/issues');if(r.status===401){setAuth(false);return;}
+    if(!r.ok)throw new Error(r.status);
+    const list=(await r.json()).filter(i=>!i.pull_request);
+    box.textContent='';
+    if(!list.length){box.textContent='아직 등록된 기록이 없습니다.';return;}
+    for(const i of list){
+      const art=document.createElement('article');art.className='issue';
+      const h=document.createElement('h3'),a=document.createElement('a');
+      a.href=i.html_url;a.target='_blank';a.rel='noopener';a.textContent='#'+i.number+' '+i.title;
+      h.appendChild(a);art.appendChild(h);
+      const m=document.createElement('div');m.className='meta';
+      m.textContent=i.created_at.slice(0,10)+' · '+i.user.login+' · 댓글 '+i.comments+'개';
+      for(const l of i.labels){const t=document.createElement('span');t.className='tag';t.textContent=l.name;m.appendChild(t);}
+      art.appendChild(m);
+      if(i.body_html){
+        const md=document.createElement('div');md.className='md';md.innerHTML=i.body_html;
+        md.querySelectorAll('a').forEach(a=>{a.target='_blank';a.rel='noopener';});
+        art.appendChild(md);
+      }else if(i.body){
+        const pre=document.createElement('pre');pre.textContent=i.body;art.appendChild(pre);
+      }
+      box.appendChild(art);
+    }
+  }catch(e){
+    loaded=false;
+    box.textContent='기록을 불러오지 못했습니다. 서버의 GITHUB_REPO·GITHUB_TOKEN 설정과 네트워크를 확인해 주세요.';
+  }
+}
+$('authBtn').addEventListener('click',async()=>{
+  if(authed){await fetch('/logout',{method:'POST'});setAuth(false);location.hash='#top';}
+  else{$('err').textContent='';$('loginDlg').showModal();$('uid').focus();}
+});
+$('cancel').addEventListener('click',()=>$('loginDlg').close());
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  try{
+    const r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({id:$('uid').value.trim(),pw:$('pw').value})});
+    if(r.status===204){$('pw').value='';$('loginDlg').close();setAuth(true);location.hash='#study';}
+    else $('err').textContent=r.status===429?'시도가 너무 많습니다. 1분 뒤에 다시 해 주세요.':'아이디 또는 비밀번호가 맞지 않습니다.';
+  }catch(_){$('err').textContent='서버에 연결하지 못했습니다.';}
+});
+fetch('/api/me').then(r=>setAuth(r.ok)).catch(()=>{});
+</script>
+</body>
+</html>
