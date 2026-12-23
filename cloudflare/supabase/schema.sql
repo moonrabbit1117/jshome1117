@@ -29,3 +29,7 @@ create table if not exists public.allowed_users (
 -- Cloudflare Functions만 service_role 키로 접근합니다(service_role은 RLS를 우회).
 alter table public.devices enable row level security;
 alter table public.allowed_users enable row level security;
+
+-- Cloudflare Functions(service_role)가 Data API로 접근할 수 있게 권한 부여
+grant select, insert, update, delete on public.devices to service_role;
+grant select, insert, update, delete on public.allowed_users to service_role;
