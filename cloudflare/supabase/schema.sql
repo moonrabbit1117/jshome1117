@@ -1,4 +1,4 @@
--- Supabase 대시보드 > SQL Editor 에서 실행하세요.
+-- Supabase 대시보드 > SQL Editor 에서 실행하세요. (여러 번 실행해도 안전합니다)
 create table if not exists public.devices (
   id uuid primary key default gen_random_uuid(),
   name text not null,
@@ -11,6 +11,21 @@ create table if not exists public.devices (
   enrolled_at timestamptz
 );
 
+-- 장비 소유자(초대된 Google 이메일). 지정하면 그 계정으로 로그인한 경우에만 등록/접속 가능
+alter table public.devices add column if not exists owner_email text;
+
+-- 초대된 사용자 목록. Google 로그인 이메일이 여기에 invited/active로 있거나
+-- 관리자(ADMIN_EMAILS)인 경우에만 접속을 허용합니다.
+create table if not exists public.allowed_users (
+  email text primary key,
+  role text not null default 'member' check (role in ('admin','member')),
+  status text not null default 'invited' check (status in ('invited','active','revoked')),
+  invited_by text,
+  created_at timestamptz not null default now(),
+  last_login_at timestamptz
+);
+
 -- RLS를 켜고 정책을 만들지 않으면 anon/로그인 사용자는 이 테이블을 읽거나 쓸 수 없습니다.
 -- Cloudflare Functions만 service_role 키로 접근합니다(service_role은 RLS를 우회).
 alter table public.devices enable row level security;
+alter table public.allowed_users enable row level security;

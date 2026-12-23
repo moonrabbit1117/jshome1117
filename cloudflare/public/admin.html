@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>어드민</title>
+<style>
+:root{--paper:#FAFBFA;--mint:#E6F0EC;--ink:#17211E;--muted:#4F5F59;--pine:#1E5B4F;--rule:#CFDAD5;--sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.7 var(--sans);word-break:keep-all}
+main{max-width:720px;margin:0 auto;padding:48px 24px}
+h1{font-size:1.5rem;line-height:1.4;margin:0 0 8px}
+h2{font-size:1.15rem;margin:36px 0 12px;border-top:1px solid var(--rule);padding-top:24px}
+p{margin:0 0 16px;color:var(--muted)}
+label{display:block;font-weight:500;margin-bottom:14px}
+input{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;border:1px solid var(--rule);border-radius:4px;background:#fff}
+button{font:inherit;font-weight:500;cursor:pointer;padding:11px 22px;border-radius:4px;border:0;background:var(--pine);color:#fff}
+button.sm{padding:5px 12px;background:transparent;color:#A12B2B;border:1px solid #A12B2B}
+button.ghost{background:transparent;color:var(--pine);border:1px solid var(--pine)}
+.err{color:#A12B2B;min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
+.ok{color:var(--pine);min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
+.code{font:700 1.6rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;background:var(--mint);padding:14px 16px;border-radius:4px;margin:12px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:16px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>어드민</h1>
+  <p id="intro">관리자 Google 계정으로 로그인해 주세요.</p>
+  <p class="err" id="msg" role="alert"></p>
+
+  <div id="loginBox">
+    <button id="googleBtn" type="button">Google로 로그인</button>
+  </div>
+
+  <div id="panel" hidden>
+    <p><strong id="email"></strong> 계정으로 로그인했습니다.</p>
+
+    <h2>초대 메일 보내기</h2>
+    <form id="inviteForm">
+      <label>초대할 Google 이메일<input id="inviteEmail" type="email" placeholder="name@gmail.com" required></label>
+      <p class="ok" id="inviteOk" role="status"></p>
+      <p class="err" id="inviteMsg" role="alert"></p>
+      <button type="submit">초대 메일 발송</button>
+    </form>
+    <table><thead><tr><th>이메일</th><th>상태</th><th>초대한 사람</th><th></th></tr></thead><tbody id="inviteRows"></tbody></table>
+
+    <h2>장비 등록 코드 발급</h2>
+    <form id="addForm">
+      <label>장비 이름<input id="dname" maxlength="40" placeholder="예) 내 노트북" required></label>
+      <label>MAC 주소 (선택, 관리용 기록)<input id="dmac" placeholder="AA:BB:CC:DD:EE:FF"></label>
+      <label>소유자 이메일 (선택)<input id="downer" type="email" placeholder="name@gmail.com"></label>
+      <p class="err" id="addMsg" role="alert"></p>
+      <button type="submit">등록 코드 발급</button>
+    </form>
+    <div id="codeOut" hidden>
+      <div class="code" id="codeVal"></div>
+      <p>15분 안에, 등록할 장비에서 로그인한 뒤 이 코드를 입력하세요. 한 번만 쓸 수 있습니다.</p>
+    </div>
+    <table><thead><tr><th>이름</th><th>MAC</th><th>소유자</th><th>상태</th><th></th></tr></thead><tbody id="deviceRows"></tbody></table>
+
+    <div class="row">
+      <button id="gateBtn" type="button" class="ghost">로그인 화면</button>
+      <button id="logoutBtn" type="button" class="ghost">로그아웃</button>
+    </div>
+  </div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})});
+const USER_STATUS={invited:'초대됨',active:'사용 중',revoked:'해제됨'};
+const DEVICE_STATUS={pending:'대기(코드 미입력)',active:'등록됨',revoked:'해제됨'};
+
+async function googleLogin(){
+  const cfg=await (await fetch('/api/config')).json();
+  sessionStorage.setItem('authNext','/admin.html');
+  location.href=cfg.supabaseUrl+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+'/auth/callback.html');
+}
+$('googleBtn').addEventListener('click',()=>googleLogin().catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';}));
+
+function row(cells,onRevoke){
+  const tr=document.createElement('tr');
+  for(const v of cells){const td=document.createElement('td');td.textContent=v;tr.appendChild(td);}
+  const td=document.createElement('td');
+  if(onRevoke){
+    const b=document.createElement('button');b.type='button';b.className='sm';b.textContent='해제';
+    b.addEventListener('click',onRevoke);td.appendChild(b);
+  }
+  tr.appendChild(td);
+  return tr;
+}
+
+async function loadInvites(){
+  const r=await fetch('/api/admin/invites');
+  if(!r.ok)return;
+  const rows=await r.json(),tb=$('inviteRows');tb.textContent='';
+  for(const u of rows){
+    tb.append(row([u.email,USER_STATUS[u.status]||u.status,u.invited_by||'-'],
+      u.status!=='revoked'&&u.role!=='admin'?async()=>{
+        if(!confirm(u.email+' 초대를 해제할까요?'))return;
+        await fetch('/api/admin/invites?email='+encodeURIComponent(u.email),{method:'DELETE'});
+        loadInvites();
+      }:null));
+  }
+}
+
+async function loadDevices(){
+  const r=await fetch('/api/admin/devices');
+  if(!r.ok)return;
+  const rows=await r.json(),tb=$('deviceRows');tb.textContent='';
+  for(const d of rows){
+    tb.append(row([d.name,d.mac||'-',d.owner_email||'-',DEVICE_STATUS[d.status]||d.status],
+      d.status!=='revoked'?async()=>{
+        if(!confirm(d.name+' 장비의 접속을 해제할까요?'))return;
+        await fetch('/api/admin/devices?id='+encodeURIComponent(d.id),{method:'DELETE'});
+        loadDevices();
+      }:null));
+  }
+}
+
+$('inviteForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('inviteOk').textContent='';$('inviteMsg').textContent='';
+  const email=$('inviteEmail').value.trim();
+  try{
+    const r=await post('/api/admin/invite',{email});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok&&d.emailSent){$('inviteOk').textContent=email+' 주소로 초대 메일을 발송했습니다.';$('inviteEmail').value='';}
+    else if(r.ok&&d.alreadyRegistered){$('inviteOk').textContent='이미 가입된 계정이라 메일은 보내지 않았고, 초대 목록에만 추가했습니다.';$('inviteEmail').value='';}
+    else $('inviteMsg').textContent=d.message||'초대 메일 발송에 실패했습니다.';
+    loadInvites();
+  }catch(_){$('inviteMsg').textContent='서버에 연결하지 못했습니다.';}
+});
+
+$('addForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('addMsg').textContent='';
+  const r=await post('/api/admin/devices',{name:$('dname').value,mac:$('dmac').value,owner_email:$('downer').value});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok){
+    $('codeVal').textContent=d.code;$('codeOut').hidden=false;
+    $('dname').value='';$('dmac').value='';$('downer').value='';loadDevices();
+  }else $('addMsg').textContent=d.error==='mac'?'MAC 주소 형식이 올바르지 않습니다. (예: AA:BB:CC:DD:EE:FF)':d.error==='owner_email'?'소유자 이메일 형식이 올바르지 않습니다.':'등록하지 못했습니다. 입력값을 확인해 주세요.';
+});
+
+$('gateBtn').addEventListener('click',()=>{location.href='/gate.html';});
+$('logoutBtn').addEventListener('click',async()=>{await post('/api/logout');location.reload();});
+
+(async()=>{
+  const r=await fetch('/api/me');
+  if(!r.ok)return;
+  const me=await r.json();
+  if(!me.isAdmin){$('msg').textContent=me.email+' 계정은 관리자 권한이 없습니다.';return;}
+  $('loginBox').hidden=true;$('panel').hidden=false;$('email').textContent=me.email;
+  loadInvites();loadDevices();
+})().catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';});
+</script>
+</body>
+</html>

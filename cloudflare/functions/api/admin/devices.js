@@ -1,6 +1,6 @@
-import { json, sb, sha256Hex, adminFrom } from '../../../lib/util.js';
+import { json, sb, sha256Hex, adminFrom, normEmail, isValidEmail } from '../../../lib/util.js';
 
-const COLS = 'id,name,mac,status,created_at,enrolled_at,user_agent';
+const COLS = 'id,name,mac,owner_email,status,created_at,enrolled_at,user_agent';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32자(헷갈리는 I,O,0,1 제외)
 
 export async function onRequestGet({ request, env }) {
@@ -9,7 +9,8 @@ export async function onRequestGet({ request, env }) {
   return r.ok ? json(await r.json()) : json({ error: 'db' }, 502);
 }
 
-// 장비 이름 + MAC 주소(기록용)를 등록하고, 그 장비에서 입력할 일회용 코드(15분 유효)를 발급
+// 장비 이름 + MAC 주소(기록용) + 소유자 이메일을 등록하고,
+// 그 장비에서 입력할 일회용 코드(15분 유효)를 발급합니다.
 export async function onRequestPost({ request, env }) {
   if (!(await adminFrom(request, env))) return json({ error: 'auth' }, 401);
   let b;
@@ -21,12 +22,15 @@ export async function onRequestPost({ request, env }) {
     if (!/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(mac)) return json({ error: 'mac' }, 400);
     mac = mac.toUpperCase().replace(/-/g, ':');
   } else mac = null;
+  let ownerEmail = normEmail(b.owner_email || b.ownerEmail || '');
+  if (ownerEmail && !isValidEmail(ownerEmail)) return json({ error: 'owner_email' }, 400);
+  if (!ownerEmail) ownerEmail = null;
   const code = [...crypto.getRandomValues(new Uint8Array(10))].map((x) => ALPHA[x & 31]).join('');
   const hash = await sha256Hex(code + ':' + env.DEVICE_SECRET);
   const r = await sb(env, 'devices', {
     method: 'POST',
     headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({ name, mac, enroll_code_hash: hash, enroll_expires_at: new Date(Date.now() + 15 * 60000).toISOString() }),
+    body: JSON.stringify({ name, mac, owner_email: ownerEmail, enroll_code_hash: hash, enroll_expires_at: new Date(Date.now() + 15 * 60000).toISOString() }),
   });
   if (!r.ok) return json({ error: 'db' }, 502);
   return json({ code: code.slice(0, 5) + '-' + code.slice(5), expiresInMinutes: 15 });

@@ -1,9 +1,9 @@
-import { getCookie, hmac, safeEqual, sb, json } from '../lib/util.js';
+import { parseSession, allowedInfo, deviceInfo, json } from '../lib/util.js';
 
-// 장비 인증 없이 열려 있는 경로: 인증 페이지, 장비 등록 API, 관리자 API(자체 인증)
-const OPEN = ['/gate.html', '/api/enroll', '/favicon.ico'];
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const cache = new Map(); // 장비 id -> { ok, at }  (해제 후 최대 DEVICE_CACHE_MS 동안 남을 수 있음)
+// 로그인 없이 열려 있는 경로: 게이트/어드민/콜백 페이지(자체 화면 처리),
+// 세션 관련 API, 장비 등록 API(자체 세션 검사), 관리자 API(자체 관리자 세션 검사)
+const OPEN = ['/gate.html', '/admin.html', '/auth/callback.html', '/api/config', '/api/session', '/api/me', '/api/logout', '/api/enroll', '/favicon.ico'];
+const cache = new Map(); // email -> { ok, at } (초대 해제 후 최대 DEVICE_CACHE_MS 동안 남을 수 있음)
 
 function secure(res) {
   const r = new Response(res.body, res);
@@ -14,26 +14,24 @@ function secure(res) {
   return r;
 }
 
-async function deviceOk(request, env) {
-  const c = getCookie(request, 'dev');
-  if (!c) return false;
-  const [id, sig] = c.split('.');
-  if (!id || !sig || !UUID.test(id)) return false;
-  if (!safeEqual(sig, await hmac(env.DEVICE_SECRET, id))) return false; // 쿠키 위조 방지
+async function stillAllowed(env, email) {
   const ttl = Number(env.DEVICE_CACHE_MS ?? 30000);
-  const hit = cache.get(id);
+  const hit = cache.get(email);
   if (hit && Date.now() - hit.at < ttl) return hit.ok;
-  const r = await sb(env, `devices?id=eq.${id}&select=status`);
-  let ok = false;
-  if (r.ok) { const rows = await r.json(); ok = rows[0]?.status === 'active'; }
-  cache.set(id, { ok, at: Date.now() });
-  return ok;
+  const info = await allowedInfo(env, email);
+  cache.set(email, { ok: info.allowed, at: Date.now() });
+  return info.allowed;
 }
 
+// 본문 페이지는 "초대된 Google 계정 세션"과 "등록된 장비"를 모두 요구합니다.
 export async function onRequest({ request, env, next }) {
   const { pathname } = new URL(request.url);
   if (OPEN.includes(pathname) || pathname.startsWith('/api/admin/')) return secure(await next());
-  if (await deviceOk(request, env)) return secure(await next());
-  if (pathname.startsWith('/api/')) return json({ error: 'device' }, 401);
+  const session = await parseSession(request, env);
+  const ok = !!session
+    && await stillAllowed(env, session.email)
+    && (await deviceInfo(request, env, session.email)).registered;
+  if (ok) return secure(await next());
+  if (pathname.startsWith('/api/')) return json({ error: 'auth' }, 401);
   return Response.redirect(new URL('/gate.html', request.url).toString(), 302);
 }
