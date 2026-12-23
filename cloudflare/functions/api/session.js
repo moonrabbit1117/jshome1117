@@ -26,7 +26,7 @@ export async function onRequestPost({ request, env }) {
     status: 'active',
     last_login_at: new Date().toISOString(),
   });
-  if (!up.ok) return json({ error: 'db' }, 502);
+  if (!up.ok) return json({ error: 'db_' + up.status + '_' + (await up.text()).slice(0, 120) }, 502);
 
   const device = await deviceInfo(request, env, email);
   return json(
