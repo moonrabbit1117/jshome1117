@@ -164,7 +164,7 @@ async function loadIssues(){
   const box=$('issues');
   try{
     const r=await fetch('/api/issues');
-    if(r.status===401){location.href='/gate.html';return;}
+    if(r.status===401){location.href='/gate';return;}
     if(!r.ok)throw new Error(r.status);
     const list=(await r.json()).filter(i=>!i.pull_request);
     box.textContent='';

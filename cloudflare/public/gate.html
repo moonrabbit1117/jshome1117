@@ -53,7 +53,7 @@ const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'applica
 async function googleLogin(next){
   const cfg=await (await fetch('/api/config')).json();
   sessionStorage.setItem('authNext',next||'/');
-  location.href=cfg.supabaseUrl+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+'/auth/callback.html');
+  location.href=cfg.supabaseUrl+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+'/auth/callback');
 }
 $('googleBtn').addEventListener('click',()=>googleLogin('/').catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';}));
 
@@ -101,7 +101,7 @@ $('enrollForm').addEventListener('submit',async e=>{
   }catch(_){$('msg').textContent='서버에 연결하지 못했습니다.';}
 });
 $('homeBtn').addEventListener('click',()=>{location.href='/';});
-$('adminBtn').addEventListener('click',()=>{location.href='/admin.html';});
+$('adminBtn').addEventListener('click',()=>{location.href='/admin';});
 $('logoutBtn').addEventListener('click',async()=>{await post('/api/logout');location.reload();});
 
 handleHash().then(showMe).catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';});

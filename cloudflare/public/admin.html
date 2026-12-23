@@ -77,8 +77,8 @@ const DEVICE_STATUS={pending:'대기(코드 미입력)',active:'등록됨',revok
 
 async function googleLogin(){
   const cfg=await (await fetch('/api/config')).json();
-  sessionStorage.setItem('authNext','/admin.html');
-  location.href=cfg.supabaseUrl+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+'/auth/callback.html');
+  sessionStorage.setItem('authNext','/admin');
+  location.href=cfg.supabaseUrl+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+'/auth/callback');
 }
 $('googleBtn').addEventListener('click',()=>googleLogin().catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';}));
 
@@ -145,7 +145,7 @@ $('addForm').addEventListener('submit',async e=>{
   }else $('addMsg').textContent=d.error==='mac'?'MAC 주소 형식이 올바르지 않습니다. (예: AA:BB:CC:DD:EE:FF)':d.error==='owner_email'?'소유자 이메일 형식이 올바르지 않습니다.':'등록하지 못했습니다. 입력값을 확인해 주세요.';
 });
 
-$('gateBtn').addEventListener('click',()=>{location.href='/gate.html';});
+$('gateBtn').addEventListener('click',()=>{location.href='/gate';});
 $('logoutBtn').addEventListener('click',async()=>{await post('/api/logout');location.reload();});
 
 (async()=>{

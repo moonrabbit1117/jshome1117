@@ -24,7 +24,7 @@ a{color:var(--pine);font-weight:500}
   const p=new URLSearchParams(location.hash.slice(1));
   history.replaceState(null,'',location.pathname);
   const msg=document.getElementById('msg');
-  const fail=(text)=>{msg.className='err';msg.innerHTML='';msg.append(text+' ');const a=document.createElement('a');a.href='/gate.html';a.textContent='로그인 화면으로 돌아가기';msg.append(a);};
+  const fail=(text)=>{msg.className='err';msg.innerHTML='';msg.append(text+' ');const a=document.createElement('a');a.href='/gate';a.textContent='로그인 화면으로 돌아가기';msg.append(a);};
   if(p.get('error')||p.get('error_code')){
     fail('초대된 계정만 로그인할 수 있습니다. 초대 메일을 받은 Google 계정인지 확인해 주세요.');
     return;

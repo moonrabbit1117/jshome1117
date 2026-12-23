@@ -61,9 +61,9 @@ let n = 0; const ok = (name) => console.log(`ok ${++n} - ${name}`);
 // 설정/열린 경로/옛 비밀번호 로그인 제거
 const cfg = await (await config({ env })).json();
 assert.equal(cfg.supabaseUrl, env.SUPABASE_URL); assert.equal(cfg.supabaseAnonKey, 'anon'); ok('/api/config는 공개 값만 반환');
-assert.equal((await gate('/')).status, 302); assert.match((await gate('/')).headers.get('Location'), /\/gate\.html$/); ok('로그인 없이는 /gate.html 로 이동');
+assert.equal((await gate('/')).status, 302); assert.match((await gate('/')).headers.get('Location'), /\/gate$/); ok('로그인 없이는 /gate 로 이동');
 assert.equal((await gate('/api/issues')).status, 401); ok('로그인 없이는 API도 401');
-for (const p of ['/gate.html', '/admin.html', '/auth/callback.html']) assert.equal((await gate(p)).status, 200);
+for (const p of ['/gate', '/admin', '/auth/callback']) assert.equal((await gate(p)).status, 200);
 ok('게이트/어드민/콜백 페이지는 열려 있음');
 assert.equal(oldAdminLogin().status, 410); ok('옛 비밀번호 관리자 로그인은 410으로 비활성화');
 
@@ -73,7 +73,7 @@ const admRes = await login('admin@x.com'); assert.equal(admRes.status, 200);
 const admBody = await admRes.clone().json(); assert.equal(admBody.isAdmin, true); assert.equal(admBody.deviceRegistered, false);
 const adm = cookieOf(admRes); assert.match(admRes.headers.get('Set-Cookie'), /HttpOnly.*Secure.*SameSite=Lax/); ok('관리자 Google 세션 발급');
 assert.equal((await gate('/', adm)).status, 302); ok('관리자라도 장비 미등록이면 본문 접속 불가');
-assert.equal((await gate('/admin.html', adm)).status, 200); ok('어드민 페이지는 장비 없이 열림(부트스트랩)');
+assert.equal((await gate('/admin', adm)).status, 200); ok('어드민 페이지는 장비 없이 열림(부트스트랩)');
 const meAdm = await (await me({ request: req('/api/me', { cookie: adm }), env })).json();
 assert.equal(meAdm.email, 'admin@x.com'); assert.equal(meAdm.isAdmin, true); ok('/api/me 관리자 확인');
 
@@ -81,7 +81,7 @@ assert.equal(meAdm.email, 'admin@x.com'); assert.equal(meAdm.isAdmin, true); ok(
 assert.equal((await invite({ request: req('/api/admin/invite', { method: 'POST', body: { email: 'member@x.com' } }), env })).status, 401); ok('관리자 세션 없이 초대 불가');
 const inv = await invite({ request: req('/api/admin/invite', { method: 'POST', body: { email: 'Member@X.com' }, cookie: adm }), env });
 const invBody = await inv.json(); assert.equal(inv.status, 200); assert.equal(invBody.emailSent, true); assert.equal(invBody.email, 'member@x.com');
-assert.equal(inviteCalls.at(-1).redirect, 'https://site.test/gate.html');
+assert.equal(inviteCalls.at(-1).redirect, 'https://site.test/gate');
 assert.equal(tables.allowed_users.find((u) => u.email === 'member@x.com').status, 'invited'); ok('초대 메일 발송 + allowed_users 기록');
 
 const smtpErr = await invite({ request: req('/api/admin/invite', { method: 'POST', body: { email: 'smtp@x.com' }, cookie: adm }), env });

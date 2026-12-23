@@ -18,7 +18,7 @@ export async function onRequestPost({ request, env }) {
   if (cur.ok) existing = (await cur.json())[0] || null;
 
   const origin = new URL(request.url).origin;
-  const r = await sbAuth(env, `invite?redirect_to=${encodeURIComponent(origin + '/gate.html')}`, {
+  const r = await sbAuth(env, `invite?redirect_to=${encodeURIComponent(origin + '/gate')}`, {
     method: 'POST',
     body: JSON.stringify({ email, data: { invited_to: 'jshome1117' } }),
   });
