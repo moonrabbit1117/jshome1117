@@ -35,7 +35,7 @@ a{color:var(--pine);font-weight:500}
     const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:token})});
     if(!r.ok){
       const d=await r.json().catch(()=>({}));
-      fail(d.error==='not_invited'?'초대된 계정만 로그인할 수 있습니다.':'로그인에 실패했습니다.');
+      fail(d.error==='not_invited'?'초대된 계정만 로그인할 수 있습니다.':'로그인에 실패했습니다. (오류: '+(d.error||r.status)+')');
       return;
     }
     let next=sessionStorage.getItem('authNext')||'/';
