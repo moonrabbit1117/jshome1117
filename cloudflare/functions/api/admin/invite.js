@@ -38,7 +38,7 @@ export async function onRequestPost({ request, env }) {
     } else if (r.status === 429 || code === 'over_email_send_rate_limit') {
       return json({ error: 'rate_limited', emailSent: false, message: '메일 발송 한도에 걸렸습니다. 잠시 후 다시 시도해 주세요.' }, 429);
     } else {
-      return json({ error: 'invite_failed', emailSent: false, message: '초대 메일 발송에 실패했습니다. Supabase SMTP 설정을 확인해 주세요.' }, 502);
+      return json({ error: 'invite_failed', emailSent: false, message: '초대 메일 발송에 실패했습니다. (' + r.status + ' ' + (code || msg).slice(0, 120) + ')' }, 502);
     }
   }
 

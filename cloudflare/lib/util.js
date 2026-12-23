@@ -43,7 +43,7 @@ export const isValidEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normEma
 export function sb(env, path, init = {}) {
   const key = env.SUPABASE_SERVICE_KEY;
   const headers = { apikey: key, 'Content-Type': 'application/json', ...(init.headers || {}) };
-  if (key.startsWith('eyJ')) headers.Authorization = 'Bearer ' + key; // 예전 형식(JWT) 키일 때만
+  headers.Authorization = 'Bearer ' + key;
   return fetch(env.SUPABASE_URL + '/rest/v1/' + path, { ...init, headers });
 }
 
@@ -51,7 +51,7 @@ export function sb(env, path, init = {}) {
 export function sbAuth(env, path, init = {}) {
   const key = env.SUPABASE_SERVICE_KEY;
   const headers = { apikey: key, 'Content-Type': 'application/json', ...(init.headers || {}) };
-  if (key.startsWith('eyJ')) headers.Authorization = 'Bearer ' + key;
+  headers.Authorization = 'Bearer ' + key;
   return fetch(env.SUPABASE_URL + '/auth/v1/' + path, { ...init, headers });
 }
 
