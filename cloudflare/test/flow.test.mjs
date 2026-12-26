@@ -63,7 +63,7 @@ const cfg = await (await config({ env })).json();
 assert.equal(cfg.supabaseUrl, env.SUPABASE_URL); assert.equal(cfg.supabaseAnonKey, 'anon'); ok('/api/config는 공개 값만 반환');
 assert.equal((await gate('/')).status, 302); assert.match((await gate('/')).headers.get('Location'), /\/gate$/); ok('로그인 없이는 /gate 로 이동');
 assert.equal((await gate('/api/issues')).status, 401); ok('로그인 없이는 API도 401');
-for (const p of ['/gate', '/admin', '/auth/callback']) assert.equal((await gate(p)).status, 200);
+for (const p of ['/colors.css', '/gate', '/admin', '/auth/callback']) assert.equal((await gate(p)).status, 200);
 ok('게이트/어드민/콜백 페이지는 열려 있음');
 assert.equal(oldAdminLogin().status, 410); ok('옛 비밀번호 관리자 로그인은 410으로 비활성화');
 

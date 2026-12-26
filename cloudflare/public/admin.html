@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>어드민</title>
+<!-- 색상 설정: colors.css 파일에서 수정하세요 -->
+<link rel="stylesheet" href="/colors.css">
 <style>
-:root{--paper:#FAFBFA;--mint:#E6F0EC;--ink:#17211E;--muted:#4F5F59;--pine:#0005679C;--rule:#CFDAD5;--sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+:root{--sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.7 var(--sans);word-break:keep-all}
 main{max-width:720px;margin:0 auto;padding:48px 24px}
@@ -14,11 +16,11 @@ h1{font-size:1.5rem;line-height:1.4;margin:0 0 8px}
 h2{font-size:1.15rem;margin:36px 0 12px;border-top:1px solid var(--rule);padding-top:24px}
 p{margin:0 0 16px;color:var(--muted)}
 label{display:block;font-weight:500;margin-bottom:14px}
-input{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;border:1px solid var(--rule);border-radius:4px;background:#fff}
-button{font:inherit;font-weight:500;cursor:pointer;padding:11px 22px;border-radius:4px;border:0;background:var(--pine);color:#fff}
-button.sm{padding:5px 12px;background:transparent;color:#A12B2B;border:1px solid #A12B2B}
+input{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;border:1px solid var(--rule);border-radius:4px;background:var(--white)}
+button{font:inherit;font-weight:500;cursor:pointer;padding:11px 22px;border-radius:4px;border:0;background:var(--pine);color:var(--white)}
+button.sm{padding:5px 12px;background:transparent;color:var(--danger);border:1px solid var(--danger)}
 button.ghost{background:transparent;color:var(--pine);border:1px solid var(--pine)}
-.err{color:#A12B2B;min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
+.err{color:var(--danger);min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
 .ok{color:var(--pine);min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
 .code{font:700 1.6rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;background:var(--mint);padding:14px 16px;border-radius:4px;margin:12px 0 4px}
 table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:16px}

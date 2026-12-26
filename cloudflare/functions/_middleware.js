@@ -2,7 +2,7 @@ import { parseSession, allowedInfo, deviceInfo, json } from '../lib/util.js';
 
 // 로그인 없이 열려 있는 경로: 게이트/어드민/콜백 페이지(자체 화면 처리),
 // 세션 관련 API, 장비 등록 API(자체 세션 검사), 관리자 API(자체 관리자 세션 검사)
-const OPEN = ['/gate', '/admin', '/auth/callback', '/api/config', '/api/session', '/api/me', '/api/logout', '/api/enroll', '/privacy', '/favicon.ico'];
+const OPEN = ['/colors.css', '/gate', '/admin', '/auth/callback', '/api/config', '/api/session', '/api/me', '/api/logout', '/api/enroll', '/privacy', '/favicon.ico'];
 const cache = new Map(); // email -> { ok, at } (초대 해제 후 최대 DEVICE_CACHE_MS 동안 남을 수 있음)
 
 function secure(res) {
