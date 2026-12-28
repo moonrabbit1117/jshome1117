@@ -11,8 +11,9 @@ import { onRequestPost as invite } from '../functions/api/admin/invite.js';
 import * as invites from '../functions/api/admin/invites.js';
 import * as devices from '../functions/api/admin/devices.js';
 import { onRequestGet as issues } from '../functions/api/issues.js';
+import * as study from '../functions/api/study.js';
 
-const tables = { devices: [], allowed_users: [] };
+const tables = { devices: [], allowed_users: [], study_answers: [] };
 const inviteCalls = [];
 globalThis.fetch = async (url, init = {}) => {
   const u = new URL(url); const m = (init.method || 'GET').toUpperCase();
@@ -35,17 +36,18 @@ globalThis.fetch = async (url, init = {}) => {
   if (tables[table]) {
     const rows = tables[table];
     const f = [...u.searchParams].filter(([k]) => !['select', 'order', 'on_conflict'].includes(k));
-    const match = (r) => f.every(([k, v]) => { const [op, ...rest] = v.split('.'); const val = rest.join('.'); const x = r[k]; return op === 'eq' ? String(x) === val : op === 'gt' ? !!x && x > val : true; });
+    const match = (r) => f.every(([k, v]) => { const [op, ...rest] = v.split('.'); const val = rest.join('.'); const x = r[k]; return op === 'eq' ? String(x) === val : op === 'gt' ? !!x && x > val : op === 'gte' ? !!x && x >= val : op === 'lt' ? !!x && x < val : true; });
     if (m === 'GET') return Response.json(rows.filter(match));
     if (m === 'POST') {
       const body = JSON.parse(init.body);
       const key = u.searchParams.get('on_conflict');
-      const found = key && rows.find((r) => r[key] === body[key]);
+      const found = key && rows.find((r) => key.split(',').every((k) => r[k] === body[k]));
       if (found) Object.assign(found, body);
       else rows.push({ id: crypto.randomUUID(), status: table === 'devices' ? 'pending' : 'invited', created_at: new Date().toISOString(), ...body });
       return new Response(null, { status: 201 });
     }
-    if (m === 'PATCH') { rows.filter(match).forEach((r) => Object.assign(r, JSON.parse(init.body))); return new Response(null, { status: 204 }); }
+    if (m === 'PATCH') { const hit = rows.filter(match); hit.forEach((r) => Object.assign(r, JSON.parse(init.body)));
+      return (init.headers?.Prefer || '').includes('return=representation') ? Response.json(hit) : new Response(null, { status: 204 }); }
   }
   if (url.startsWith('https://api.github.com')) return Response.json([{ number: 1, title: 't', body_html: '<p>x</p>' }]);
   return new Response('?', { status: 404 });
@@ -123,6 +125,25 @@ const [id] = dev.slice(4).split('.');
 assert.equal((await gate('/', mem + '; dev=' + id + '.forged')).status, 302); ok('위조한 장비 쿠키 거부');
 assert.equal((await gate('/', 'sess=forged.sig; ' + dev)).status, 302); ok('위조한 세션 쿠키 거부');
 const iss = await issues({ env }); assert.equal(iss.status, 200); ok('이슈 API(GitHub 모의) 응답');
+
+// 매일 3문제 학습 기록: 정답 비노출, 서버 채점, 본인 기록만
+assert.equal((await gate('/study')).status, 302); ok('학습 페이지는 로그인+장비 필요');
+assert.equal((await gate('/study', mem + '; ' + dev)).status, 200); ok('초대 계정+장비면 학습 페이지 접속 가능');
+assert.equal((await study.onRequestGet({ request: req('/api/study'), env })).status, 401); ok('로그인 없이 학습 API 불가');
+const st = await (await study.onRequestGet({ request: req('/api/study?date=2026-12-28', { cookie: mem }), env })).json();
+assert.equal(st.questions.length, 3); assert.ok(!JSON.stringify(st.questions).includes('answer'));
+assert.ok(!JSON.stringify(st).includes('자료 결합도\",\"answer')); ok('문제 목록에 정답이 없음');
+const wrong = await (await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: '2026-12-28-1', answer: '내용 결합도' }, cookie: mem }), env })).json();
+assert.equal(wrong.isCorrect, false); assert.equal(wrong.correctAnswer, '자료 결합도'); ok('오답 채점 + 채점 후 정답 공개');
+const right = await (await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: '2026-12-28-3', answer: ' 443 ' }, cookie: mem }), env })).json();
+assert.equal(right.isCorrect, true); ok('주관식 정답 채점(공백 무시)');
+assert.equal((await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: 'nope', answer: 'x' }, cookie: mem }), env })).status, 400); ok('없는 문제 거부');
+const cm = await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: '2026-12-28-1', comment: '결합도는 약할수록 좋다' }, cookie: mem }), env });
+assert.equal(cm.status, 200); assert.equal(tables.study_answers.find((a) => a.question_id === '2026-12-28-1').comment, '결합도는 약할수록 좋다'); ok('코멘트 저장');
+const stAdm = await (await study.onRequestGet({ request: req('/api/study?date=2026-12-28', { cookie: adm }), env })).json();
+assert.equal(stAdm.answers.length, 0); ok('다른 사용자의 답안 기록은 보이지 않음');
+const st2 = await (await study.onRequestGet({ request: req('/api/study?date=2026-12-28&month=2026-12', { cookie: mem }), env })).json();
+assert.equal(st2.answers.length, 2); assert.equal(st2.days['2026-12-28'].correct, 1); ok('월 누적 기록 조회');
 
 // 초대 해제/장비 해제/로그아웃
 const list = await invites.onRequestGet({ request: req('/api/admin/invites', { cookie: adm }), env }); assert.equal(list.status, 200); ok('관리자 초대 목록');

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>매일 3문제 · 정보처리기사 학습 기록</title>
+<!-- 색상 설정: colors.css 파일에서 수정하세요 -->
+<link rel="stylesheet" href="/colors.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.65 system-ui,"Noto Sans KR",sans-serif}
+a{color:var(--pine)}
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+aside{background:var(--mint);padding:28px 22px;border-right:1px solid var(--rule)}
+aside h1{font-size:1.25rem;margin:0 0 6px}
+aside .sub{color:var(--muted);font-size:.9rem;margin:0 0 20px}
+.stats{background:var(--white);border:1px solid var(--rule);border-radius:8px;padding:14px 16px;margin-bottom:18px}
+.stats b{font-size:1.4rem}
+.stats .row{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem}
+.calhead{display:flex;justify-content:space-between;align-items:center;margin:8px 0}
+.calhead button{border:1px solid var(--rule);background:var(--white);border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.85rem}
+.cal .dow{color:var(--muted);font-weight:600;padding:4px 0}
+.cal button{border:1px solid transparent;background:none;border-radius:6px;padding:7px 0;cursor:pointer;font:inherit;color:var(--ink);position:relative}
+.cal button:hover{border-color:var(--rule)}
+.cal button.sel{background:var(--pine);color:var(--white)}
+.cal button.today{border-color:var(--pine);font-weight:700}
+.cal button .dot{display:block;font-size:.65rem;line-height:1;color:var(--pine)}
+.cal button.sel .dot{color:var(--white)}
+main{padding:32px clamp(20px,4vw,48px);max-width:860px}
+main h2{margin:0 0 4px;font-size:1.5rem}
+.meta{color:var(--muted);margin:0 0 24px}
+.q{border:1px solid var(--rule);border-radius:10px;padding:20px;margin-bottom:18px;background:var(--white)}
+.q h3{margin:0 0 8px;font-size:1.05rem}
+.q p{margin:0 0 14px}
+.q label.opt{display:block;padding:9px 12px;border:1px solid var(--rule);border-radius:6px;margin-bottom:8px;cursor:pointer}
+.q label.opt:hover{border-color:var(--pine)}
+.q input[type=text],.q textarea{width:100%;padding:10px 12px;font:inherit;border:1px solid var(--rule);border-radius:6px}
+.q textarea{margin-top:12px;min-height:64px}
+.btn{display:inline-block;margin-top:12px;padding:10px 20px;border:0;border-radius:6px;background:var(--pine);color:var(--white);font:inherit;font-weight:600;cursor:pointer}
+.btn:hover{background:var(--pine-dark)}
+.btn.ghost{background:transparent;color:var(--pine);border:1.5px solid var(--pine);margin-left:8px}
+.result{margin-top:12px;font-weight:600}
+.result.ok{color:var(--pine)} .result.no{color:var(--danger)}
+.empty{border:1px dashed var(--rule);border-radius:10px;padding:28px;text-align:center;color:var(--muted)}
+@media(max-width:760px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--rule)}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <h1>매일 3문제</h1>
+    <p class="sub">정보처리기사 학습 기록<br><a href="/">← 대문으로</a></p>
+    <div class="stats">
+      <div class="row"><span>이번 달 푼 문제</span><b id="stAnswered">-</b></div>
+      <div class="row"><span>맞힌 문제</span><b id="stCorrect">-</b></div>
+      <div class="row"><span>정답률</span><b id="stRate">-</b></div>
+    </div>
+    <div class="calhead">
+      <button id="prevM" aria-label="이전 달">‹</button>
+      <strong id="calTitle"></strong>
+      <button id="nextM" aria-label="다음 달">›</button>
+    </div>
+    <div class="cal" id="cal"></div>
+  </aside>
+  <main>
+    <h2 id="dateTitle">불러오는 중…</h2>
+    <p class="meta" id="dateMeta"></p>
+    <div id="panel"></div>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let state={today:null,date:null,month:null,days:{},questionDates:[],answers:{}};
+const fmt=d=>d.toISOString().slice(0,10);
+function shiftMonth(m,delta){const[y,mo]=m.split('-').map(Number);const d=new Date(Date.UTC(y,mo-1+delta,1));return fmt(d).slice(0,7);}
+async function load(date,month){
+  const qs=new URLSearchParams(); if(date)qs.set('date',date); if(month)qs.set('month',month);
+  const r=await fetch('/api/study?'+qs);
+  if(r.status===401){location.href='/gate';return;}
+  if(!r.ok){$('panel').innerHTML='<div class="empty">기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';return;}
+  const d=await r.json();
+  state={today:d.today,date:d.date,month:d.month,days:d.days,questionDates:d.questionDates,
+         answers:Object.fromEntries(d.answers.map(a=>[a.question_id,a]))};
+  renderCal(); renderStats(d.answers); renderQuestions(d.questions);
+}
+function renderStats(answers){
+  $('stAnswered').textContent=answers.length;
+  const c=answers.filter(a=>a.is_correct).length;
+  $('stCorrect').textContent=c;
+  $('stRate').textContent=answers.length?Math.round(c/answers.length*100)+'%':'-';
+}
+function renderCal(){
+  const[y,m]=state.month.split('-').map(Number);
+  $('calTitle').textContent=y+'년 '+m+'월';
+  const first=new Date(Date.UTC(y,m-1,1));
+  const lead=(first.getUTCDay()+6)%7; // 월요일 시작
+  const last=new Date(Date.UTC(y,m,0)).getUTCDate();
+  let h=['월','화','수','목','금','토','일'].map(d=>'<div class="dow">'+d+'</div>').join('');
+  for(let i=0;i<lead;i++)h+='<span></span>';
+  for(let day=1;day<=last;day++){
+    const ds=state.month+'-'+String(day).padStart(2,'0');
+    const rec=state.days[ds], hasQ=state.questionDates.includes(ds);
+    const dot=rec?('● '+rec.correct+'/'+rec.answered):(hasQ?'○':'');
+    h+='<button data-date="'+ds+'" class="'+(ds===state.date?'sel ':'')+(ds===state.today?'today':'')+'">'+day+'<span class="dot">'+dot+'</span></button>';
+  }
+  $('cal').innerHTML=h;
+  $('cal').querySelectorAll('button[data-date]').forEach(b=>b.onclick=()=>load(b.dataset.date,state.month));
+}
+function renderQuestions(questions){
+  $('dateTitle').textContent=state.date+(state.date===state.today?' (오늘)':'');
+  $('dateMeta').textContent=questions.length?'객관식 2문제 · 주관식 1문제':'';
+  const panel=$('panel'); panel.innerHTML='';
+  if(!questions.length){panel.innerHTML='<div class="empty">이 날짜에는 아직 문제가 없어요. 캘린더에서 ○ 표시된 날짜를 골라보세요.</div>';return;}
+  questions.forEach((q,i)=>{
+    const saved=state.answers[q.id];
+    const div=document.createElement('section');div.className='q';
+    const h=document.createElement('h3');h.textContent=(i+1)+'. '+q.title;div.appendChild(h);
+    const p=document.createElement('p');p.textContent=q.question;div.appendChild(p);
+    let getAnswer;
+    if(q.type==='mcq'){
+      q.options.forEach((opt,j)=>{
+        const lab=document.createElement('label');lab.className='opt';
+        const radio=document.createElement('input');radio.type='radio';radio.name=q.id;radio.value=opt;
+        if(saved&&saved.answer===opt)radio.checked=true;
+        lab.append(radio,' '+'①②③④'[j]+' '+opt);div.appendChild(lab);
+      });
+      getAnswer=()=>{const c=div.querySelector('input[type=radio]:checked');return c?c.value:'';};
+    }else{
+      const input=document.createElement('input');input.type='text';input.placeholder='답안을 입력하세요';
+      if(saved)input.value=saved.answer;
+      div.appendChild(input);getAnswer=()=>input.value.trim();
+    }
+    const ta=document.createElement('textarea');ta.placeholder='코멘트 (선택) — 헷갈린 점, 외울 포인트 등';
+    if(saved&&saved.comment)ta.value=saved.comment;
+    div.appendChild(ta);
+    const btn=document.createElement('button');btn.className='btn';btn.textContent=saved?'다시 제출':'제출하고 채점';
+    const cbtn=document.createElement('button');cbtn.className='btn ghost';cbtn.textContent='코멘트만 저장';
+    const result=document.createElement('div');result.className='result';
+    if(saved){result.className='result '+(saved.is_correct?'ok':'no');
+      result.textContent=saved.is_correct?'정답이에요 ✓':'오답이에요 ✗ (내 답: '+saved.answer+')';}
+    btn.onclick=async()=>{
+      const answer=getAnswer();
+      if(!answer){result.className='result no';result.textContent='답안을 먼저 입력해 주세요.';return;}
+      btn.disabled=true;
+      const r=await fetch('/api/study',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({question_id:q.id,answer,comment:ta.value})});
+      btn.disabled=false;
+      if(r.status===401){location.href='/gate';return;}
+      const d=await r.json().catch(()=>({}));
+      if(!r.ok){result.className='result no';result.textContent='저장에 실패했어요. 다시 시도해 주세요.';return;}
+      result.className='result '+(d.isCorrect?'ok':'no');
+      result.textContent=d.isCorrect?'정답이에요 ✓':'오답이에요 ✗ 정답은 「'+d.correctAnswer+'」';
+      load(state.date,state.month);
+    };
+    cbtn.onclick=async()=>{
+      const r=await fetch('/api/study',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({question_id:q.id,comment:ta.value})});
+      const d=await r.json().catch(()=>({}));
+      result.className='result '+(r.ok?'ok':'no');
+      result.textContent=r.ok?'코멘트를 저장했어요.':(d.error==='no_answer_yet'?'먼저 답안을 제출해 주세요.':'저장에 실패했어요.');
+    };
+    div.append(btn,cbtn,result);
+    panel.appendChild(div);
+  });
+}
+$('prevM').onclick=()=>load(state.date,shiftMonth(state.month,-1));
+$('nextM').onclick=()=>load(state.date,shiftMonth(state.month,1));
+load();
+</script>
+</body>
+</html>

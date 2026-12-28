@@ -33,3 +33,22 @@ alter table public.allowed_users enable row level security;
 -- Cloudflare Functions(service_role)가 Data API로 접근할 수 있게 권한 부여
 grant select, insert, update, delete on public.devices to service_role;
 grant select, insert, update, delete on public.allowed_users to service_role;
+
+-- 매일 3문제 학습 기록. 답안은 로그인 사용자 본인 것만 API에서 읽고 씁니다.
+create table if not exists public.study_answers (
+  id uuid primary key default gen_random_uuid(),
+  user_email text not null,
+  question_id text not null,
+  question_date date not null,
+  answer text not null,
+  is_correct boolean not null,
+  comment text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_email, question_id)
+);
+create index if not exists study_answers_user_date_idx
+  on public.study_answers (user_email, question_date);
+
+alter table public.study_answers enable row level security;
+grant select, insert, update, delete on public.study_answers to service_role;
