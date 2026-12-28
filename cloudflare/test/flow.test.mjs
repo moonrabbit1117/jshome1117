@@ -49,7 +49,14 @@ globalThis.fetch = async (url, init = {}) => {
     if (m === 'PATCH') { const hit = rows.filter(match); hit.forEach((r) => Object.assign(r, JSON.parse(init.body)));
       return (init.headers?.Prefer || '').includes('return=representation') ? Response.json(hit) : new Response(null, { status: 204 }); }
   }
-  if (url.startsWith('https://api.github.com')) return Response.json([{ number: 1, title: 't', body_html: '<p>x</p>' }]);
+  if (url.startsWith('https://api.github.com')) return Response.json([
+    { number: 101, title: '[2026-12-28] 소프트웨어 설계 - 결합도', html_url: 'https://github.com/naute0/study/issues/101', created_at: '2026-12-28T00:00:00Z',
+      body: '결합도가 가장 약한 것은?\n① 내용 결합도\n② 공통 결합도\n③ 외부 결합도\n④ 자료 결합도\n정답: ④ 자료 결합도' },
+    { number: 102, title: '[2026-12-28] 데이터베이스', html_url: 'https://github.com/naute0/study/issues/102', created_at: '2026-12-28T00:00:00Z',
+      body: '부분 함수 종속을 제거하는 정규형은?\n① 1NF\n② 2NF\n③ 3NF\n④ BCNF\n정답: ②' },
+    { number: 103, title: '[2026-12-28] 네트워크 - 주관식', html_url: 'https://github.com/naute0/study/issues/103', created_at: '2026-12-28T00:00:00Z',
+      body: 'HTTPS 기본 포트 번호를 쓰시오.\n정답: 443' },
+  ]);
   return new Response('?', { status: 404 });
 };
 
@@ -131,15 +138,15 @@ assert.equal((await gate('/study')).status, 302); ok('학습 페이지는 로그
 assert.equal((await gate('/study', mem + '; ' + dev)).status, 200); ok('초대 계정+장비면 학습 페이지 접속 가능');
 assert.equal((await study.onRequestGet({ request: req('/api/study'), env })).status, 401); ok('로그인 없이 학습 API 불가');
 const st = await (await study.onRequestGet({ request: req('/api/study?date=2026-12-28', { cookie: mem }), env })).json();
-assert.equal(st.questions.length, 3); assert.ok(!JSON.stringify(st.questions).includes('answer'));
-assert.ok(!JSON.stringify(st).includes('자료 결합도\",\"answer')); ok('문제 목록에 정답이 없음');
-const wrong = await (await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: '2026-12-28-1', answer: '내용 결합도' }, cookie: mem }), env })).json();
+assert.equal(st.questions.length, 3); assert.ok(!JSON.stringify(st.questions).includes('"answer"')); assert.equal(st.repo, 'naute0/study'); assert.equal(st.questions[0].number, 101);
+assert.ok(!JSON.stringify(st).includes('자료 결합도\",\"answer')); ok('naute GitHub 이슈 문제, 목록에 정답이 없음');
+const wrong = await (await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: 'gh-101', answer: '내용 결합도' }, cookie: mem }), env })).json();
 assert.equal(wrong.isCorrect, false); assert.equal(wrong.correctAnswer, '자료 결합도'); ok('오답 채점 + 채점 후 정답 공개');
-const right = await (await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: '2026-12-28-3', answer: ' 443 ' }, cookie: mem }), env })).json();
+const right = await (await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: 'gh-103', answer: ' 443 ' }, cookie: mem }), env })).json();
 assert.equal(right.isCorrect, true); ok('주관식 정답 채점(공백 무시)');
 assert.equal((await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: 'nope', answer: 'x' }, cookie: mem }), env })).status, 400); ok('없는 문제 거부');
-const cm = await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: '2026-12-28-1', comment: '결합도는 약할수록 좋다' }, cookie: mem }), env });
-assert.equal(cm.status, 200); assert.equal(tables.study_answers.find((a) => a.question_id === '2026-12-28-1').comment, '결합도는 약할수록 좋다'); ok('코멘트 저장');
+const cm = await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: 'gh-101', comment: '결합도는 약할수록 좋다' }, cookie: mem }), env });
+assert.equal(cm.status, 200); assert.equal(tables.study_answers.find((a) => a.question_id === 'gh-101').comment, '결합도는 약할수록 좋다'); ok('코멘트 저장');
 const stAdm = await (await study.onRequestGet({ request: req('/api/study?date=2026-12-28', { cookie: adm }), env })).json();
 assert.equal(stAdm.answers.length, 0); ok('다른 사용자의 답안 기록은 보이지 않음');
 const st2 = await (await study.onRequestGet({ request: req('/api/study?date=2026-12-28&month=2026-12', { cookie: mem }), env })).json();

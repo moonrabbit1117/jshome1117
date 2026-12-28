@@ -140,8 +140,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .9375rem/1.7 var(--sans
   <section id="study">
     <div class="wrap">
       <h2>매일 3문제, 정보처리기사 학습 기록</h2>
-      <p class="meta">객관식 2문제와 주관식 1문제를 풀고, 채점 결과와 코멘트가 날짜별로 기록됩니다.</p>
-      <p><a class="btn" href="/study">오늘의 3문제 풀러 가기</a></p><div id="issues" aria-live="polite">불러오는 중…</div>
+      <p class="meta">naute(경범) GitHub 저장소 이슈에 올라온 오늘의 문제를 가져와 풀고, 채점 결과와 코멘트가 날짜별로 기록됩니다.</p>
+      <p><a class="btn" href="/study">오늘의 3문제 풀러 가기</a></p>
     </div>
   </section>
 
@@ -158,38 +158,5 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .9375rem/1.7 var(--sans
 <footer>
   <div class="wrap">© 2026 [회사명]. All rights reserved.</div>
 </footer>
-<script>
-const $=id=>document.getElementById(id);
-async function loadIssues(){
-  const box=$('issues');
-  try{
-    const r=await fetch('/api/issues');
-    if(r.status===401){location.href='/gate';return;}
-    if(!r.ok)throw new Error(r.status);
-    const list=(await r.json()).filter(i=>!i.pull_request);
-    box.textContent='';
-    if(!list.length){box.textContent='아직 등록된 기록이 없습니다.';return;}
-    for(const i of list){
-      const art=document.createElement('article');art.className='issue';
-      const h=document.createElement('h3'),a=document.createElement('a');
-      a.href=i.html_url;a.target='_blank';a.rel='noopener';a.textContent='#'+i.number+' '+i.title;
-      h.appendChild(a);art.appendChild(h);
-      const m=document.createElement('div');m.className='meta';
-      m.textContent=i.created_at.slice(0,10)+' · '+i.user.login+' · 댓글 '+i.comments+'개';
-      for(const l of i.labels){const t=document.createElement('span');t.className='tag';t.textContent=l.name;m.appendChild(t);}
-      art.appendChild(m);
-      if(i.body_html){
-        const md=document.createElement('div');md.className='md';md.innerHTML=i.body_html;
-        md.querySelectorAll('a').forEach(a=>{a.target='_blank';a.rel='noopener';});
-        art.appendChild(md);
-      }else if(i.body){
-        const pre=document.createElement('pre');pre.textContent=i.body;art.appendChild(pre);
-      }
-      box.appendChild(art);
-    }
-  }catch(e){box.textContent='기록을 불러오지 못했습니다. GITHUB_REPO와 GITHUB_TOKEN 설정을 확인해 주세요.';}
-}
-loadIssues();
-</script>
 </body>
 </html>

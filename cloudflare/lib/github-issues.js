@@ -1,0 +1,73 @@
+// naute(경범) GitHub 저장소의 이슈를 문제로 가져옵니다.
+// 토큰은 Cloudflare Secret(GITHUB_TOKEN)에만 두고 브라우저로 보내지 않습니다.
+
+export const DEFAULT_REPO = 'naute0/study';
+
+export async function fetchIssues(env) {
+  const repo = env.GITHUB_REPO || DEFAULT_REPO;
+  const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'jshome1117-study' };
+  if (env.GITHUB_TOKEN) headers.Authorization = 'Bearer ' + env.GITHUB_TOKEN;
+  const r = await fetch(`https://api.github.com/repos/${repo}/issues?state=all&per_page=100`, {
+    headers, cf: { cacheTtl: 60, cacheEverything: true },
+  });
+  if (!r.ok) return { ok: false, status: r.status, repo };
+  const list = await r.json();
+  return { ok: true, repo, issues: list.filter((i) => !i.pull_request) };
+}
+
+const CIRCLES = '①②③④⑤';
+const clean = (s) => String(s ?? '').replace(/\*\*/g, '').trim();
+
+// 이슈 제목의 [YYYY-MM-DD]를 우선하고, 없으면 생성 시각(KST) 날짜를 씁니다.
+export function issueDate(issue) {
+  const m = String(issue.title || '').match(/\d{4}-\d{2}-\d{2}/);
+  if (m) return m[0];
+  const t = Date.parse(issue.created_at || '');
+  return Number.isNaN(t) ? '' : new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
+}
+
+// 이슈 본문에서 선택지와 정답 줄을 분리합니다.
+// 지원 형식 예:
+//   문제 본문…
+//   ① … ② … (또는 1. … / 1) … / - [ ] …)
+//   정답: ④ 기능적 응집도   (또는 정답: ARP)
+export function parseIssue(issue) {
+  const lines = String(issue.body || '').split(/\r?\n/);
+  const options = [];
+  const text = [];
+  let answer = '';
+  let inExplanation = false;
+  for (const raw of lines) {
+    const line = raw.trim();
+    const ans = line.match(/^(?:[-*]\s*)?(?:\*\*)?정답(?:\*\*)?\s*[:：]\s*(.+)$/);
+    if (ans) { answer = clean(ans[1]); inExplanation = true; continue; }
+    if (/^(?:#{1,6}\s*)?(?:해설|풀이|설명)\s*[:：]?\s*$/.test(line)) { inExplanation = true; continue; }
+    if (inExplanation) continue;
+    const opt = line.match(/^(?:[-*]\s*(?:\[[ xX]\]\s*)?)?([①②③④⑤]|\d+\s*[.)])\s*(.+)$/);
+    if (opt && options.length < 5) { options.push(clean(opt[2])); continue; }
+    text.push(raw);
+  }
+  // 정답이 번호/원문자면 선택지 문구로 바꿉니다.
+  const circ = CIRCLES.indexOf(answer[0]);
+  if (circ >= 0 && options[circ]) answer = options[circ];
+  else {
+    const num = answer.match(/^(\d+)\s*[.)]?\s*(.*)$/);
+    if (num && options[Number(num[1]) - 1] && (!num[2] || clean(num[2]) === options[Number(num[1]) - 1])) {
+      answer = options[Number(num[1]) - 1];
+    }
+  }
+  const question = text.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return {
+    id: `gh-${issue.number}`,
+    number: issue.number,
+    date: issueDate(issue),
+    title: clean(String(issue.title || '').replace(/^\[?\d{4}-\d{2}-\d{2}\]?\s*/, '')) || `문제 #${issue.number}`,
+    type: options.length >= 2 ? 'mcq' : 'subjective',
+    question: question || clean(issue.title),
+    options,
+    answer,
+    url: issue.html_url,
+  };
+}
+
+export const publicQuestion = ({ answer, ...q }) => ({ ...q, hasAnswer: !!answer });

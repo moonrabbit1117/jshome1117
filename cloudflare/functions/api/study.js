@@ -1,9 +1,9 @@
 import { json, sb, allowedSession } from '../../lib/util.js';
-import { STUDY_QUESTIONS, findQuestion, publicQuestion } from '../../lib/study-questions.js';
+import { fetchIssues, parseIssue, publicQuestion } from '../../lib/github-issues.js';
 
 // 매일 3문제 학습 기록 API.
-// 미들웨어가 초대 계정+등록 장비를 이미 강제하고, 여기서도 세션을 다시 확인합니다.
-// 답안 기록은 세션 이메일 본인 것만 읽고 씁니다. 정답은 서버에서만 채점합니다.
+// 문제는 naute(경범) GitHub 저장소(env.GITHUB_REPO, 기본 naute0/study)의 이슈에서 가져옵니다.
+// 여기서 문제를 생성하지 않습니다. 답안 기록은 세션 이메일 본인 것만 Supabase에 읽고 씁니다.
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_RE = /^\d{4}-\d{2}$/;
@@ -19,6 +19,12 @@ function nextMonth(month) {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
 }
 
+async function questions(env) {
+  const res = await fetchIssues(env);
+  if (!res.ok) return res;
+  return { ok: true, repo: res.repo, questions: res.issues.map(parseIssue).filter((q) => q.date) };
+}
+
 export async function onRequestGet({ request, env }) {
   const s = await allowedSession(request, env);
   if (!s) return json({ error: 'auth' }, 401);
@@ -26,18 +32,19 @@ export async function onRequestGet({ request, env }) {
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // KST
   const date = DATE_RE.test(url.searchParams.get('date') || '') ? url.searchParams.get('date') : today;
   const month = MONTH_RE.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : date.slice(0, 7);
-  const answers = await myAnswers(env, s.email, month);
+  const [answers, qs] = await Promise.all([myAnswers(env, s.email, month), questions(env)]);
   if (!answers) return json({ error: 'db' }, 502);
+  if (!qs.ok) return json({ error: 'github_unavailable', status: qs.status, repo: qs.repo }, 502);
   const days = {};
   for (const a of answers) {
     const d = (days[a.question_date] ||= { answered: 0, correct: 0 });
     d.answered++; if (a.is_correct) d.correct++;
   }
   return json({
-    ok: true, email: s.email, today, date, month,
-    questions: (STUDY_QUESTIONS[date] || []).map(publicQuestion),
+    ok: true, email: s.email, today, date, month, repo: qs.repo,
+    questions: qs.questions.filter((q) => q.date === date).map(publicQuestion),
     answers, days,
-    questionDates: Object.keys(STUDY_QUESTIONS).filter((d) => d.startsWith(month)),
+    questionDates: [...new Set(qs.questions.map((q) => q.date).filter((d) => d.startsWith(month)))],
   });
 }
 
@@ -48,12 +55,13 @@ export async function onRequestPost({ request, env }) {
   if (!s) return json({ error: 'auth' }, 401);
   let body;
   try { body = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
-  const q = findQuestion(String(body.question_id || ''));
+  const qs = await questions(env);
+  if (!qs.ok) return json({ error: 'github_unavailable', status: qs.status, repo: qs.repo }, 502);
+  const q = qs.questions.find((x) => x.id === String(body.question_id || ''));
   if (!q) return json({ error: 'unknown_question' }, 400);
   const comment = body.comment == null ? undefined : String(body.comment).slice(0, 2000);
 
   if (body.answer == null) {
-    // 코멘트만 저장: 본인 답안 행만 수정
     if (comment === undefined) return json({ error: 'bad_request' }, 400);
     const r = await sb(env, `study_answers?user_email=eq.${encodeURIComponent(s.email)}&question_id=eq.${encodeURIComponent(q.id)}`, {
       method: 'PATCH', headers: { Prefer: 'return=representation' },
@@ -67,6 +75,7 @@ export async function onRequestPost({ request, env }) {
 
   const answer = String(body.answer).trim().slice(0, 500);
   if (!answer) return json({ error: 'empty_answer' }, 400);
+  if (!q.answer) return json({ error: 'no_answer_in_issue' }, 422);
   const isCorrect = norm(answer) === norm(q.answer);
   const fields = {
     user_email: s.email, question_id: q.id, question_date: q.date,
@@ -78,6 +87,5 @@ export async function onRequestPost({ request, env }) {
     body: JSON.stringify(fields),
   });
   if (!r.ok) return json({ error: 'db' }, 502);
-  // 채점 후에만 정답을 알려줍니다.
   return json({ ok: true, isCorrect, correctAnswer: q.answer });
 }
