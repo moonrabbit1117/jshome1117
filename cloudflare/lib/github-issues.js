@@ -43,6 +43,9 @@ export function parseIssue(issue) {
     if (ans) { answer = clean(ans[1]); inExplanation = true; continue; }
     if (/^(?:#{1,6}\s*)?(?:해설|풀이|설명)\s*[:：]?\s*$/.test(line)) { inExplanation = true; continue; }
     if (inExplanation) continue;
+    // 문제 유형·출제일·과목·챕터·참고 출처·git URL은 화면에 보이지 않게 제외합니다.
+    if (/^(?:[-*]\s*)?(?:\*\*)?(?:문제\s*유형|유형|출제일|과목|챕터|참고\s*출처|출처|참고)(?:\*\*)?\s*[:：]/.test(line)) continue;
+    if (/github\.com\//.test(line)) continue;
     const opt = line.match(/^(?:[-*]\s*(?:\[[ xX]\]\s*)?)?([①②③④⑤]|\d+\s*[.)])\s*(.+)$/);
     if (opt && options.length < 5) { options.push(clean(opt[2])); continue; }
     text.push(raw);
@@ -70,4 +73,5 @@ export function parseIssue(issue) {
   };
 }
 
-export const publicQuestion = ({ answer, ...q }) => ({ ...q, hasAnswer: !!answer });
+// 제목(과목·챕터 포함), 이슈 번호, git URL, 출제일은 클라이언트로 보내지 않습니다.
+export const publicQuestion = (q) => ({ id: q.id, type: q.type, question: q.question, options: q.options, hasAnswer: !!q.answer });

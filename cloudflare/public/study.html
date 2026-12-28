@@ -78,7 +78,7 @@ async function load(date,month){
   const qs=new URLSearchParams(); if(date)qs.set('date',date); if(month)qs.set('month',month);
   const r=await fetch('/api/study?'+qs);
   if(r.status===401){location.href='/gate';return;}
-  if(!r.ok){const e=await r.json().catch(()=>({}));$('dateTitle').textContent='문제를 불러오지 못했어요';$('panel').innerHTML='<div class="empty">'+(e.error==='github_unavailable'?'naute(경범) GitHub 저장소('+(e.repo||'naute0/study')+') 이슈에 접근할 수 없어요. 저장소가 비공개라면 읽기 전용 토큰을 Cloudflare Secret GITHUB_TOKEN으로 등록해야 해요.':'기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')+'</div>';return;}
+  if(!r.ok){const e=await r.json().catch(()=>({}));$('dateTitle').textContent='문제를 불러오지 못했어요';$('panel').innerHTML='<div class="empty">'+(e.error==='github_unavailable'?'문제를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.':'기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')+'</div>';return;}
   const d=await r.json();
   state={today:d.today,date:d.date,month:d.month,days:d.days,questionDates:d.questionDates,
          answers:Object.fromEntries(d.answers.map(a=>[a.question_id,a]))};
@@ -108,14 +108,14 @@ function renderCal(){
   $('cal').querySelectorAll('button[data-date]').forEach(b=>b.onclick=()=>load(b.dataset.date,state.month));
 }
 function renderQuestions(questions){
-  $('dateTitle').textContent=state.date+(state.date===state.today?' (오늘)':'');
-  $('dateMeta').textContent=questions.length?'naute(경범) GitHub 이슈에서 가져온 문제 '+questions.length+'개':'';
+  $('dateTitle').textContent=state.date===state.today?'오늘의 문제':'선택한 날짜의 문제';
+  $('dateMeta').textContent=questions.length?'총 '+questions.length+'문제':'';
   const panel=$('panel'); panel.innerHTML='';
-  if(!questions.length){panel.innerHTML='<div class="empty">이 날짜에는 GitHub 이슈 문제가 없어요. 캘린더에서 ○ 표시된 날짜를 골라보세요.</div>';return;}
+  if(!questions.length){panel.innerHTML='<div class="empty">이 날짜에는 아직 문제가 없어요. 캘린더에서 ○ 표시된 날짜를 골라보세요.</div>';return;}
   questions.forEach((q,i)=>{
     const saved=state.answers[q.id];
     const div=document.createElement('section');div.className='q';
-    const h=document.createElement('h3');h.textContent=(i+1)+'. '+q.title+' ';const gl=document.createElement('a');gl.href=q.url;gl.target='_blank';gl.rel='noopener';gl.textContent='(GitHub 이슈 #'+q.number+')';gl.style.fontSize='.85rem';h.appendChild(gl);div.appendChild(h);
+    const h=document.createElement('h3');h.textContent=(i+1)+'번 문제';div.appendChild(h);
     const p=document.createElement('p');p.textContent=q.question;div.appendChild(p);
     let getAnswer;
     if(q.type==='mcq'){
@@ -148,7 +148,7 @@ function renderQuestions(questions){
       btn.disabled=false;
       if(r.status===401){location.href='/gate';return;}
       const d=await r.json().catch(()=>({}));
-      if(!r.ok){result.className='result no';result.textContent=d.error==='no_answer_in_issue'?'이 이슈에는 정답이 적혀 있지 않아 채점할 수 없어요. GitHub 이슈에서 확인해 주세요.':'저장에 실패했어요. 다시 시도해 주세요.';return;}
+      if(!r.ok){result.className='result no';result.textContent=d.error==='no_answer_in_issue'?'이 문제에는 정답 정보가 없어 채점할 수 없어요.':'저장에 실패했어요. 다시 시도해 주세요.';return;}
       result.className='result '+(d.isCorrect?'ok':'no');
       result.textContent=d.isCorrect?'정답이에요 ✓':'오답이에요 ✗ 정답은 「'+d.correctAnswer+'」';
       load(state.date,state.month);
