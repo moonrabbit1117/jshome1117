@@ -139,6 +139,9 @@ assert.equal((await gate('/study', mem + '; ' + dev)).status, 200); ok('초대 �
 assert.equal((await study.onRequestGet({ request: req('/api/study'), env })).status, 401); ok('로그인 없이 학습 API 불가');
 const st = await (await study.onRequestGet({ request: req('/api/study?date=2026-12-28', { cookie: mem }), env })).json();
 assert.equal(st.questions.length, 3); assert.ok(!JSON.stringify(st.questions).includes('"answer"')); assert.equal(st.repo, 'naute0/study'); assert.ok(!('title' in st.questions[0]) && !('url' in st.questions[0]) && !('date' in st.questions[0]));
+  const { parseIssue } = await import('../lib/github-issues.js');
+  const parsed = parseIssue({ number: 999, title: '[2026-12-29] 테스트', created_at: '2026-12-29T00:00:00Z', html_url: 'https://github.com/x/y/issues/999', body: '문제 본문입니다.\n① 하나\n② 둘\n## 참고 출처\n어떤 책 123쪽\n정답: ①' });
+  assert.ok(!parsed.question.includes('참고 출처') && !parsed.question.includes('어떤 책'));
 assert.ok(!JSON.stringify(st).includes('자료 결합도\",\"answer')); ok('naute GitHub 이슈 문제, 목록에 정답이 없음');
 const wrong = await (await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: 'gh-101', answer: '내용 결합도' }, cookie: mem }), env })).json();
 assert.equal(wrong.isCorrect, false); assert.equal(wrong.correctAnswer, '자료 결합도'); ok('오답 채점 + 채점 후 정답 공개');

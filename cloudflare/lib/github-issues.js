@@ -37,6 +37,7 @@ export function parseIssue(issue) {
   const text = [];
   let answer = '';
   let inExplanation = false;
+  let inHiddenSection = false;
   for (const raw of lines) {
     const line = raw.trim();
     const ans = line.match(/^(?:[-*]\s*)?(?:\*\*)?정답(?:\*\*)?\s*[:：]\s*(.+)$/);
@@ -44,6 +45,11 @@ export function parseIssue(issue) {
     if (/^(?:#{1,6}\s*)?(?:해설|풀이|설명)\s*[:：]?\s*$/.test(line)) { inExplanation = true; continue; }
     if (inExplanation) continue;
     // 문제 유형·출제일·과목·챕터·참고 출처·git URL은 화면에 보이지 않게 제외합니다.
+    // '## 참고 출처'처럼 제목으로 쓴 경우 그 아래 내용까지 숨깁니다.
+    const hiddenHeading = line.match(/^#{1,6}\s*(?:\*\*)?(?:문제\s*유형|유형|출제일|과목|챕터|참고\s*출처|출처|참고)(?:\*\*)?\s*(?:[:：].*)?$/);
+    if (hiddenHeading) { inHiddenSection = true; continue; }
+    if (/^#{1,6}\s/.test(line)) inHiddenSection = false;
+    if (inHiddenSection) continue;
     if (/^(?:[-*]\s*)?(?:\*\*)?(?:문제\s*유형|유형|출제일|과목|챕터|참고\s*출처|출처|참고)(?:\*\*)?\s*[:：]/.test(line)) continue;
     if (/github\.com\//.test(line)) continue;
     const opt = line.match(/^(?:[-*]\s*(?:\[[ xX]\]\s*)?)?([①②③④⑤]|\d+\s*[.)])\s*(.+)$/);
