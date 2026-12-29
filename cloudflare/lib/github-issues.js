@@ -54,7 +54,8 @@ export function parseIssue(issue) {
     if (/github\.com\//.test(line)) continue;
     const opt = line.match(/^(?:[-*]\s*(?:\[[ xX]\]\s*)?)?([①②③④⑤]|\d+\s*[.)])\s*(.+)$/);
     if (opt && options.length < 5) { options.push(clean(opt[2])); continue; }
-    text.push(raw);
+    // '## 문제', '## 답안작성'은 ##를 떼고 글자만 보이게 합니다.
+    text.push(raw.replace(/^\s*#{1,6}\s+/, ''));
   }
   // 정답이 번호/원문자면 선택지 문구로 바꿉니다.
   const circ = CIRCLES.indexOf(answer[0]);
