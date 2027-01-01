@@ -99,7 +99,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .9375rem/1.7 var(--sans
 <div class="wrap">
   <header>
     <a class="brand" href="#top">[회사명]</a>
-    <nav aria-label="주요 메뉴"><a href="#service">서비스</a><a href="#about">소개</a><a href="#contact">문의</a><a href="/study">학습 기록</a></nav>
+    <nav aria-label="주요 메뉴"><a href="#service">서비스</a><a href="#about">소개</a><a href="#contact">문의</a><a href="/study">학습 기록</a><button id="logoutBtn" type="button" class="navbtn">로그아웃</button></nav>
   </header>
 </div>
 
@@ -158,5 +158,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .9375rem/1.7 var(--sans
 <footer>
   <div class="wrap">© 2026 [회사명]. All rights reserved.</div>
 </footer>
+<script>
+document.getElementById('logoutBtn').addEventListener('click',async()=>{
+  await fetch('/api/logout',{method:'POST'}).catch(()=>{});
+  location.href='/gate';
+});
+</script>
 </body>
 </html>
