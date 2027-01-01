@@ -60,6 +60,8 @@ export function parseIssue(issue) {
     if (/^(?:[-*]\s*)?(?:\*\*)?(?:문제\s*유형|유형|출제\s*영역|출제일|과목|챕터|참고\s*출처|출처|참고)(?:\*\*)?\s*[:：]/.test(line)) continue;
     if (/github\.com\//.test(line)) continue;
     const opt = line.match(/^(?:[-*]\s*(?:\[[ xX]\]\s*)?)?([①②③④⑤]|\d+\s*[.)])\s*(.+)$/);
+    // '① ~ ④ 중 하나를 선택하시오.' 같은 안내 문구는 선택지가 아닙니다.
+    if (opt && /중\s*하나를?\s*(선택|고르)|선택하시오|고르시오/.test(opt[2])) continue;
     if (opt && options.length < 5) { options.push(clean(opt[2])); continue; }
     // '## 문제', '## 답안작성'은 ##를 떼고 글자만 보이게 합니다.
     text.push(raw.replace(/^\s*#{1,6}\s+/, ''));

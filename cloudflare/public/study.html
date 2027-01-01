@@ -167,7 +167,7 @@ function renderQuestions(questions){
         const lab=document.createElement('label');lab.className='opt';
         const radio=document.createElement('input');radio.type='radio';radio.name=q.id;radio.value=opt;
         if(saved&&saved.answer===opt)radio.checked=true;
-        lab.append(radio,' '+'①②③④'[j]+' '+opt);div.appendChild(lab);
+        lab.append(radio,' '+'①②③④⑤'[j]+' '+opt);div.appendChild(lab);
       });
       getAnswer=()=>{const c=div.querySelector('input[type=radio]:checked');return c?c.value:'';};
     }else{
