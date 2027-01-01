@@ -34,6 +34,13 @@ button.ghost{background:transparent;color:var(--pine);border:1px solid var(--pin
 table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+/* Google 가이드: Light 테마(흰 배경 #FFFFFF, 테두리 #747775 1px, 글자 #1F1F1F),
+   높이 40px, 로고 앞 12px·로고 뒤 10px·글자 뒤 12px 여백, 14px/20px Medium */
+.gsi{display:inline-flex;align-items:center;height:40px;padding:0 12px;background:#FFFFFF;color:#1F1F1F;border:1px solid #747775;border-radius:4px;font-family:"Google Sans",Roboto,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;font-size:14px;line-height:20px;font-weight:500;letter-spacing:.25px;cursor:pointer}
+.gsi svg{flex:none;margin-right:10px}
+.gsi:hover{background:#F8F9FA;box-shadow:0 1px 2px rgba(60,64,67,.3),0 1px 3px 1px rgba(60,64,67,.15)}
+.gsi:active{background:#F0F1F1}
+.gsi:focus-visible{outline:2px solid #0B57D0;outline-offset:2px}
 :focus-visible{outline:3px solid var(--pine);outline-offset:2px}
 </style>
 </head>
@@ -44,7 +51,7 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertic
   <p class="err" id="msg" role="alert"></p>
 
   <div id="loginBox">
-    <button id="googleBtn" type="button">Google로 로그인</button>
+    <button id="googleBtn" type="button" class="gsi"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303C33.654 32.657 29.223 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571.001-.001.002-.001.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg><span>Google 계정으로 로그인</span></button>
   </div>
 
   <div id="panel" hidden>
