@@ -11,7 +11,6 @@ export async function onRequestGet({ request, env }) {
     loggedIn: !!s && device.registered && normEmail(device.ownerEmail) === s.email,
     email: s?.email || device.ownerEmail || null,
     nickname: device.nickname || null,
-    mac: device.mac || null,
     isAdmin,
     deviceRegistered: device.registered,
     deviceReason: device.reason || null,

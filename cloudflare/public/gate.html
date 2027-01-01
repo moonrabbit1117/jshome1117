@@ -21,7 +21,6 @@ button.ghost{background:transparent;color:var(--pine);border:1px solid var(--pin
 button.big{font-size:1.125rem;padding:14px 32px}
 .err{color:var(--danger);min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.hint{font-size:.9rem}
 .adminlink{margin-top:40px;font-size:.9rem}
 :focus-visible{outline:3px solid var(--pine);outline-offset:2px}
 </style>
@@ -41,11 +40,9 @@ button.big{font-size:1.125rem;padding:14px 32px}
   </div>
 
   <form id="registerForm" hidden>
-    <p>처음 접속하는 장비에서는 별명, 이메일, MAC 주소를 한 번만 입력해 주세요. 입력하면 바로 로그인되고, 다음부터는 “로그인 하기” 버튼만 누르면 됩니다.</p>
+    <p>처음 접속하는 장비에서는 별명과 이메일 주소를 한 번만 입력해 주세요. 입력하면 바로 로그인되고, 다음부터는 “로그인 하기” 버튼만 누르면 됩니다.</p>
     <label>별명<input id="nickname" maxlength="30" autocomplete="nickname" placeholder="예) 토끼옥" required></label>
     <label>이메일 주소<input id="email" type="email" autocomplete="email" placeholder="name@gmail.com" required></label>
-    <label>MAC 주소<input id="mac" autocomplete="off" placeholder="AA:BB:CC:DD:EE:FF" required></label>
-    <p class="hint">MAC 주소는 윈도우에서 명령 프롬프트에 <code>ipconfig /all</code> 을 입력하면 “물리적 주소”로 나옵니다.</p>
     <button type="submit" class="big">등록하고 로그인 하기</button>
   </form>
 
@@ -73,7 +70,7 @@ $('quickBtn').addEventListener('click',async()=>{
   try{
     const r=await post('/api/quick-login');
     if(r.ok){location.href='/';return;}
-    $('msg').textContent='등록된 장비가 아니거나, 관리자가 MAC 주소를 삭제했습니다. 아래에 정보를 다시 입력해 주세요.';
+    $('msg').textContent='등록된 장비가 아니거나, 관리자가 장비 등록을 삭제했습니다. 아래에 정보를 다시 입력해 주세요.';
     $('quickBox').hidden=true;$('registerForm').hidden=false;
   }catch(_){$('msg').textContent='서버에 연결하지 못했습니다.';}
 });
@@ -82,14 +79,12 @@ $('showFormBtn').addEventListener('click',()=>{$('quickBox').hidden=true;$('regi
 $('registerForm').addEventListener('submit',async e=>{
   e.preventDefault();$('msg').textContent='';
   try{
-    const r=await post('/api/register',{nickname:$('nickname').value,email:$('email').value,mac:$('mac').value});
+    const r=await post('/api/register',{nickname:$('nickname').value,email:$('email').value});
     if(r.ok){location.href='/';return;}
     const d=await r.json().catch(()=>({}));
     $('msg').textContent=
       d.error==='nickname'?'별명을 입력해 주세요.':
       d.error==='email'?'이메일 주소 형식이 올바르지 않습니다.':
-      d.error==='mac'?'MAC 주소 형식이 올바르지 않습니다. (예: AA:BB:CC:DD:EE:FF)':
-      d.error==='mac_in_use'?'이 MAC 주소는 다른 이메일로 이미 등록돼 있습니다. 관리자에게 문의해 주세요.':
       '등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
   }catch(_){$('msg').textContent='서버에 연결하지 못했습니다.';}
 });

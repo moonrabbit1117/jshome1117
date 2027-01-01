@@ -22,7 +22,6 @@ button{font:inherit;font-weight:500;cursor:pointer;padding:11px 22px;border-radi
 button.sm{padding:5px 12px;background:transparent;color:var(--danger);border:1px solid var(--danger)}
 button.ghost{background:transparent;color:var(--pine);border:1px solid var(--pine)}
 .err{color:var(--danger);min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
-.ok{color:var(--pine);min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
 table{width:100%;border-collapse:collapse;font-size:.9rem;margin-top:8px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertical-align:top;overflow-wrap:anywhere}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -42,20 +41,9 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertic
   <div id="panel" hidden>
     <p><strong id="email"></strong> 계정으로 로그인했습니다.</p>
 
-    <h2>등록된 사용자 · MAC 주소</h2>
-    <p>MAC 주소를 삭제하면 그 장비는 로그인해 있던 상태에서도 바로 접속이 막힙니다. 한 사용자에게 MAC 주소가 여러 개 등록될 수 있습니다.</p>
+    <h2>등록된 사용자 · 장비</h2>
+    <p>장비 등록을 삭제하면 그 장비는 로그인해 있던 상태에서도 바로 접속이 막힙니다. 한 사용자에게 장비가 여러 개 등록될 수 있습니다.</p>
     <div id="users"></div>
-
-    <h2>MAC 주소 직접 추가</h2>
-    <form id="addForm">
-      <label>별명<input id="nickname" maxlength="30" placeholder="예) 토끼옥" required></label>
-      <label>이메일 주소<input id="addEmail" type="email" placeholder="name@gmail.com" required></label>
-      <label>MAC 주소<input id="mac" placeholder="AA:BB:CC:DD:EE:FF" required></label>
-      <p class="ok" id="addOk" role="status"></p>
-      <p class="err" id="addMsg" role="alert"></p>
-      <button type="submit">추가하기</button>
-    </form>
-    <p>추가한 뒤, 그 사용자가 자기 브라우저에서 같은 별명·이메일·MAC 주소를 입력하면 연결돼 로그인됩니다.</p>
 
     <div class="row">
       <button id="gateBtn" type="button" class="ghost">로그인 화면</button>
@@ -86,22 +74,22 @@ async function loadDevices(){
     groups.get(key).items.push(d);
   }
   const box=$('users');box.textContent='';
-  if(!rows.length){box.textContent='아직 등록된 MAC 주소가 없습니다.';return;}
+  if(!rows.length){box.textContent='아직 등록된 장비가 없습니다.';return;}
   for(const g of groups.values()){
     const h=document.createElement('h3');
-    h.textContent=g.name+' ('+g.email+') · MAC '+g.items.length+'개';
+    h.textContent=g.name+' ('+g.email+') · 장비 '+g.items.length+'개';
     box.appendChild(h);
     const table=document.createElement('table');
-    table.innerHTML='<thead><tr><th>MAC 주소</th><th>상태</th><th>등록일</th><th></th></tr></thead>';
+    table.innerHTML='<thead><tr><th>상태</th><th>등록일</th><th>브라우저</th><th></th></tr></thead>';
     const tb=document.createElement('tbody');
     for(const d of g.items){
       const tr=document.createElement('tr');
-      const cells=[d.mac||'(없음)',STATUS[d.status]||d.status,(d.enrolled_at||d.created_at||'').slice(0,10)];
+      const cells=[STATUS[d.status]||d.status,(d.enrolled_at||d.created_at||'').slice(0,10),(d.user_agent||'').slice(0,60)];
       for(const v of cells){const td=document.createElement('td');td.textContent=v;tr.appendChild(td);}
       const td=document.createElement('td');
       const b=document.createElement('button');b.type='button';b.className='sm';b.textContent='삭제';
       b.addEventListener('click',async()=>{
-        if(!confirm(g.name+' 님의 MAC 주소 '+(d.mac||'')+' 을(를) 삭제할까요? 삭제하면 그 장비는 바로 접속이 막힙니다.'))return;
+        if(!confirm(g.name+' 님의 이 장비 등록을 삭제할까요? 삭제하면 그 장비는 바로 접속이 막힙니다.'))return;
         await fetch('/api/admin/devices?id='+encodeURIComponent(d.id),{method:'DELETE'});
         loadDevices();
       });
@@ -110,24 +98,6 @@ async function loadDevices(){
     table.appendChild(tb);box.appendChild(table);
   }
 }
-
-$('addForm').addEventListener('submit',async e=>{
-  e.preventDefault();$('addOk').textContent='';$('addMsg').textContent='';
-  try{
-    const r=await post('/api/admin/devices',{nickname:$('nickname').value,email:$('addEmail').value,mac:$('mac').value});
-    const d=await r.json().catch(()=>({}));
-    if(r.ok){
-      $('addOk').textContent=d.already?'이미 등록된 MAC 주소입니다.':'추가했습니다.';
-      $('nickname').value='';$('addEmail').value='';$('mac').value='';loadDevices();
-    }else{
-      $('addMsg').textContent=
-        d.error==='mac'?'MAC 주소 형식이 올바르지 않습니다. (예: AA:BB:CC:DD:EE:FF)':
-        d.error==='email'?'이메일 주소 형식이 올바르지 않습니다.':
-        d.error==='mac_in_use'?'이 MAC 주소는 다른 이메일로 이미 등록돼 있습니다.':
-        '추가하지 못했습니다. 입력값을 확인해 주세요.';
-    }
-  }catch(_){$('addMsg').textContent='서버에 연결하지 못했습니다.';}
-});
 
 $('gateBtn').addEventListener('click',()=>{location.href='/gate';});
 $('logoutBtn').addEventListener('click',async()=>{await post('/api/logout');location.reload();});
@@ -139,7 +109,7 @@ $('logoutBtn').addEventListener('click',async()=>{await post('/api/logout');loca
     return;
   }
   $('loginBox').hidden=true;$('panel').hidden=false;$('email').textContent=me.email;
-  $('intro').textContent='등록된 사용자와 MAC 주소를 관리합니다.';
+  $('intro').textContent='등록된 사용자와 장비를 관리합니다.';
   loadDevices();
 })().catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';});
 </script>

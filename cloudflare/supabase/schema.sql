@@ -2,7 +2,6 @@
 create table if not exists public.devices (
   id uuid primary key default gen_random_uuid(),
   name text not null,             -- 사용자 별명
-  mac text,                       -- 입력받은 MAC 주소(웹에서는 직접 읽을 수 없어 기록으로 판정)
   status text not null default 'pending' check (status in ('pending','active','revoked')),
   enroll_code_hash text,          -- 등록 코드의 해시(코드 원문은 저장하지 않음)
   enroll_expires_at timestamptz,

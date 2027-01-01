@@ -26,12 +26,6 @@ export function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), { status, headers: h });
 }
 
-// MAC 주소 정규화: AA:BB:CC:DD:EE:FF / AA-BB-... / AABBCCDDEEFF 모두 허용
-export function normMac(mac) {
-  const hex = String(mac || '').trim().replace(/[:\-.\s]/g, '').toUpperCase();
-  if (!/^[0-9A-F]{12}$/.test(hex)) return null;
-  return hex.match(/.{2}/g).join(':');
-}
 
 export function getCookie(req, name) {
   const m = (req.headers.get('Cookie') || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
@@ -99,7 +93,7 @@ export async function adminFrom(req, env) {
   return s && s.via === 'google' && isAdminEmail(env, s.email) ? s.email : null;
 }
 
-// 장비 쿠키(dev): 등록된 MAC 기록 id를 서명한 쿠키(1년).
+// 장비 쿠키(dev): 등록된 장비 기록 id를 서명한 쿠키(1년).
 // 로그인 세션이 끊겨도 남아 있어 "로그인 하기" 버튼만으로 다시 로그인할 수 있습니다.
 export const DEVICE_MAX_AGE = 365 * 24 * 3600;
 export async function makeDeviceCookie(env, id) {
@@ -117,12 +111,12 @@ export async function deviceInfo(req, env, email) {
   const [id, sig] = c.split('.');
   if (!id || !sig || !UUID.test(id)) return { registered: false, reason: 'bad_format' };
   if (!safeEqual(sig, await hmac(env.DEVICE_SECRET, id))) return { registered: false, reason: 'bad_signature' };
-  const r = await sb(env, `devices?id=eq.${id}&select=status,owner_email,name,mac`);
+  const r = await sb(env, `devices?id=eq.${id}&select=status,owner_email,name`);
   if (!r.ok) return { registered: false, reason: 'db_error' };
   const row = (await r.json())[0];
   if (!row) return { registered: false, reason: 'not_found' };
   if (row.status !== 'active') return { registered: false, reason: 'not_active' };
   if (row.owner_email && email && normEmail(row.owner_email) !== normEmail(email)) return { registered: false, reason: 'owner_mismatch', ownerMismatch: true };
-  return { registered: true, reason: 'ok', id, ownerEmail: row.owner_email || null, nickname: row.name || null, mac: row.mac || null };
+  return { registered: true, reason: 'ok', id, ownerEmail: row.owner_email || null, nickname: row.name || null };
 }
 

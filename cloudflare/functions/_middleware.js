@@ -19,8 +19,8 @@ function secure(res) {
   return r;
 }
 
-// 본문 페이지는 로그인 세션과, 그 사용자에게 등록된 MAC(장비) 기록이
-// 지금도 남아 있을 것을 모두 요구합니다. 관리자가 MAC을 삭제하면
+// 본문 페이지는 로그인 세션과, 그 사용자에게 등록된 장비 기록이
+// 지금도 남아 있을 것을 모두 요구합니다. 관리자가 장비 등록을 삭제하면
 // 로그인해 있던 사용자도 다음 요청부터 바로 차단됩니다(캐시 없음).
 export async function onRequest({ request, env, next }) {
   let { pathname } = new URL(request.url);

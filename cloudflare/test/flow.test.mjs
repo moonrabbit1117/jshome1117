@@ -1,4 +1,4 @@
-// Supabase/GitHub를 모의(mock)로 대체해 별명·이메일·MAC 최초 등록 + 버튼 로그인 흐름을 점검합니다.
+// Supabase/GitHub를 모의(mock)로 대체해 별명·이메일 최초 등록 + 버튼 로그인 흐름을 점검합니다.
 import assert from 'node:assert/strict';
 import { onRequest as middleware } from '../functions/_middleware.js';
 import { onRequestPost as register } from '../functions/api/register.js';
@@ -81,23 +81,22 @@ ok('옛 비밀번호/등록 코드/초대 방식은 410으로 비활성화');
 assert.equal((await googleLogin('member@x.com')).status, 403); ok('관리자가 아닌 Google 계정은 세션 발급 거부');
 const admRes = await googleLogin('admin@x.com'); assert.equal(admRes.status, 200);
 const adm = cookiesOf(admRes).sess;
-assert.equal((await gate('/', adm)).status, 302); ok('관리자라도 MAC 미등록이면 본문 접속 불가');
+assert.equal((await gate('/', adm)).status, 302); ok('관리자라도 장비 미등록이면 본문 접속 불가');
 const meAdm = await (await me({ request: req('/api/me', { cookie: adm }), env })).json();
 assert.equal(meAdm.email, 'admin@x.com'); assert.equal(meAdm.isAdmin, true); ok('/api/me 관리자 확인');
 
-// 최초 등록: 별명+이메일+MAC 입력 즉시 로그인
-assert.equal((await register({ request: req('/api/register', { method: 'POST', body: { nickname: '', email: 'member@x.com', mac: 'AA:BB:CC:DD:EE:FF' } }), env })).status, 400); ok('별명 없으면 등록 거부');
-assert.equal((await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'bad', mac: 'AA:BB:CC:DD:EE:FF' } }), env })).status, 400); ok('이메일 형식 검증');
-assert.equal((await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'member@x.com', mac: 'zz' } }), env })).status, 400); ok('MAC 형식 검증');
-const reg = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'Member@X.com', mac: 'aa-bb-cc-dd-ee-ff' } }), env });
+// 최초 등록: 별명+이메일 입력 즉시 로그인
+assert.equal((await register({ request: req('/api/register', { method: 'POST', body: { nickname: '', email: 'member@x.com' } }), env })).status, 400); ok('별명 없으면 등록 거부');
+assert.equal((await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'bad' } }), env })).status, 400); ok('이메일 형식 검증');
+const reg = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'Member@X.com' } }), env });
 assert.equal(reg.status, 200);
 const regCookies = cookiesOf(reg);
 assert.ok(regCookies.dev && regCookies.sess);
 assert.match(reg.headers.getSetCookie().join('\n'), /dev=[^;]+; HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=31536000; Expires=/);
 assert.equal(tables.devices.length, 1);
-assert.equal(tables.devices[0].name, '멤버'); assert.equal(tables.devices[0].mac, 'AA:BB:CC:DD:EE:FF');
+assert.equal(tables.devices[0].name, '멤버'); assert.ok(!('mac' in tables.devices[0]));
 assert.equal(tables.devices[0].owner_email, 'member@x.com'); assert.equal(tables.devices[0].status, 'active');
-ok('최초 입력 즉시 등록+로그인, 별명/이메일/MAC 정규화 저장');
+ok('최초 입력 즉시 등록+로그인, 별명/이메일 저장');
 let mem = regCookies.sess; const dev = regCookies.dev;
 assert.equal((await gate('/', dev)).status, 302); ok('장비 쿠키만으로는 부족, 세션도 필요');
 assert.equal((await gate('/', mem)).status, 302); ok('세션만으로는 부족, 장비도 필요');
@@ -117,39 +116,34 @@ const quick = await quickLogin({ request: req('/api/quick-login', { method: 'POS
 assert.equal(quick.status, 200); mem = cookiesOf(quick).sess;
 assert.equal((await gate('/', mem + '; ' + dev)).status, 200); ok('버튼만으로 다시 로그인 가능');
 
-// 한 사용자에게 MAC n개, 같은 MAC 재입력은 재사용, 다른 이메일은 거부
-const reg2 = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'member@x.com', mac: '11:22:33:44:55:66' } }), env });
+// 한 사용자에게 장비 n개, 같은 브라우저 재입력은 기존 기록 재사용
+const reg2 = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'member@x.com' } }), env });
 assert.equal(reg2.status, 200);
-assert.equal(tables.devices.filter((d) => d.owner_email === 'member@x.com').length, 2); ok('한 사용자에게 MAC 여러 개 등록 가능');
-const regAgain = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'member@x.com', mac: 'AABBCCDDEEFF' } }), env });
+assert.equal(tables.devices.filter((d) => d.owner_email === 'member@x.com').length, 2); ok('한 사용자에게 장비 여러 개 등록 가능');
+const regAgain = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'member@x.com' }, cookie: dev }), env });
 assert.equal(regAgain.status, 200); assert.equal(tables.devices.length, 2);
-assert.equal(cookiesOf(regAgain).dev, dev); ok('쿠키를 지운 뒤 같은 정보 재입력 시 기존 MAC 기록 재사용');
-assert.equal((await register({ request: req('/api/register', { method: 'POST', body: { nickname: '남', email: 'other@x.com', mac: 'AA:BB:CC:DD:EE:FF' } }), env })).status, 409);
-ok('같은 MAC을 다른 이메일로 등록하면 거부');
+assert.equal(cookiesOf(regAgain).dev, dev); ok('같은 브라우저에서 다시 입력하면 기존 장비 기록 재사용');
 
 // 버튼 로그인 세션은 관리자 이메일이어도 관리자 권한 없음
-const regAdmin = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '관리자', email: 'admin@x.com', mac: '22:33:44:55:66:77' } }), env });
+const regAdmin = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '관리자', email: 'admin@x.com' } }), env });
 const admDeviceSess = cookiesOf(regAdmin).sess;
 assert.equal((await devices.onRequestGet({ request: req('/api/admin/devices', { cookie: admDeviceSess }), env })).status, 401);
 assert.equal((await devices.onRequestGet({ request: req('/api/admin/devices', { cookie: mem }), env })).status, 401);
 ok('버튼 로그인 세션으로는 어드민 API 사용 불가');
 
-// 관리자: 목록, 직접 추가, 삭제하면 로그인 중이어도 즉시 차단
+// 관리자: 목록, 삭제하면 로그인 중이어도 즉시 차단
 const list = await devices.onRequestGet({ request: req('/api/admin/devices', { cookie: adm }), env });
-assert.equal(list.status, 200); assert.equal((await list.json()).length, 3); ok('관리자 MAC 목록');
-const add = await devices.onRequestPost({ request: req('/api/admin/devices', { method: 'POST', body: { nickname: '멤버', email: 'member@x.com', mac: '33-44-55-66-77-88' } }), env });
-assert.equal(add.status, 401); ok('관리자 세션 없이 MAC 추가 불가');
-const add2 = await devices.onRequestPost({ request: req('/api/admin/devices', { method: 'POST', body: { nickname: '멤버', email: 'member@x.com', mac: '33-44-55-66-77-88' }, cookie: adm }), env });
-assert.equal(add2.status, 200); assert.equal(tables.devices.length, 4); ok('관리자 MAC 직접 추가');
+assert.equal(list.status, 200); assert.equal((await list.json()).length, 3); ok('관리자 장비 목록');
+assert.equal(devices.onRequestPost().status, 410); ok('관리자 직접 추가는 없음');
 assert.equal((await gate('/', mem + '; ' + dev)).status, 200);
 assert.equal((await devices.onRequestDelete({ request: req('/api/admin/devices?id=' + devId, { method: 'DELETE', cookie: adm }), env })).status, 200);
 assert.ok(!tables.devices.some((d) => d.id === devId));
-assert.equal((await gate('/', mem + '; ' + dev)).status, 302); ok('MAC 삭제 후 로그인 중이어도 즉시 접속 차단');
+assert.equal((await gate('/', mem + '; ' + dev)).status, 302); ok('장비 등록 삭제 후 로그인 중이어도 즉시 접속 차단');
 assert.equal((await quickLogin({ request: req('/api/quick-login', { method: 'POST', cookie: dev }), env })).status, 401);
-ok('삭제된 MAC으로는 버튼 로그인도 불가');
+ok('삭제된 장비로는 버튼 로그인도 불가');
 
 // 매일 3문제 학습 기록: 정답 비노출, 서버 채점, 본인 기록만
-const reg3 = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'member@x.com', mac: '11:22:33:44:55:66' } }), env });
+const reg3 = await register({ request: req('/api/register', { method: 'POST', body: { nickname: '멤버', email: 'member@x.com' }, cookie: cookiesOf(reg2).dev }), env });
 const mem2 = cookiesOf(reg3).sess; const dev2 = cookiesOf(reg3).dev;
 assert.equal((await gate('/study')).status, 302); ok('학습 페이지는 로그인 필요');
 assert.equal((await gate('/study', mem2 + '; ' + dev2)).status, 200); ok('등록 장비면 학습 페이지 접속 가능');
