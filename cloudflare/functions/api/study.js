@@ -22,7 +22,11 @@ function nextMonth(month) {
 async function questions(env) {
   const res = await fetchIssues(env);
   if (!res.ok) return res;
-  return { ok: true, repo: res.repo, questions: res.issues.map(parseIssue).filter((q) => q.date) };
+  // 2026-11-16부터의 모든 문제를 불러옵니다.
+  const questions = res.issues.map(parseIssue)
+    .filter((q) => q.date && q.date >= '2026-11-16')
+    .sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
+  return { ok: true, repo: res.repo, questions };
 }
 
 export async function onRequestGet({ request, env }) {

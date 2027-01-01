@@ -7,12 +7,19 @@ export async function fetchIssues(env) {
   const repo = env.GITHUB_REPO || DEFAULT_REPO;
   const headers = { Accept: 'application/vnd.github+json', 'User-Agent': 'jshome1117-study' };
   if (env.GITHUB_TOKEN) headers.Authorization = 'Bearer ' + env.GITHUB_TOKEN;
-  const r = await fetch(`https://api.github.com/repos/${repo}/issues?state=all&per_page=100`, {
-    headers, cf: { cacheTtl: 60, cacheEverything: true },
-  });
-  if (!r.ok) return { ok: false, status: r.status, repo };
-  const list = await r.json();
-  return { ok: true, repo, issues: list.filter((i) => !i.pull_request) };
+  // 문제가 매일 쌓이므로 한 페이지(100개)만으로는 옛 날짜가 빠집니다.
+  // 마지막 페이지까지 모두 가져옵니다(최대 10페이지=1000개).
+  const issues = [];
+  for (let page = 1; page <= 10; page++) {
+    const r = await fetch(`https://api.github.com/repos/${repo}/issues?state=all&per_page=100&page=${page}`, {
+      headers, cf: { cacheTtl: 60, cacheEverything: true },
+    });
+    if (!r.ok) return { ok: false, status: r.status, repo };
+    const list = await r.json();
+    issues.push(...list.filter((i) => !i.pull_request));
+    if (list.length < 100) break;
+  }
+  return { ok: true, repo, issues };
 }
 
 const CIRCLES = '①②③④⑤';
