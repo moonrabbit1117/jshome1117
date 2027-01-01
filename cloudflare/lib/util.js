@@ -63,7 +63,7 @@ export function isAdminEmail(env, email) {
   return list.includes(normEmail(email));
 }
 
-// --- 세션 쿠키(sess): 서명된 쿠키(7일). via='device'는 버튼 로그인, via='google'은 관리자 Google 로그인 ---
+// --- 세션 쿠키(sess): Google 로그인 확인 후 발급하는 서명된 쿠키(7일) ---
 export const SESSION_MAX_AGE = 7 * 24 * 3600;
 
 export async function makeSessionCookie(env, email, via = 'google') {
@@ -114,39 +114,10 @@ export async function markLogin(env, email) {
   }
 }
 
-// 관리자 판정: Google 로그인(via='google') 세션 + 관리자 권한(ADMIN_EMAILS 또는 초대 목록의 관리자).
-// 버튼 로그인(via='device') 세션은 관리자 이메일이어도 관리자 권한이 없습니다.
+// 관리자 판정: Google 로그인 세션 + 관리자 권한(ADMIN_EMAILS 또는 초대 목록의 관리자).
 export async function adminFrom(req, env) {
   const s = await parseSession(req, env);
-  if (!s || s.via !== 'google') return null;
+  if (!s) return null;
   const info = await allowedInfo(env, s.email);
   return info.isAdmin ? s.email : null;
 }
-
-// 장비 쿠키(dev): 등록된 장비 기록 id를 서명한 쿠키(1년).
-// 로그인 세션이 끊겨도 남아 있어 "로그인 하기" 버튼만으로 다시 로그인할 수 있습니다.
-export const DEVICE_MAX_AGE = 365 * 24 * 3600;
-export async function makeDeviceCookie(env, id) {
-  const sig = await hmac(env.DEVICE_SECRET, id);
-  const expires = new Date(Date.now() + DEVICE_MAX_AGE * 1000).toUTCString();
-  return `dev=${id}.${sig}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${DEVICE_MAX_AGE}; Expires=${expires}`;
-}
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// 장비 쿠키(dev)가 활성 장비인지, 소유자가 지정돼 있으면 세션 이메일과 같은지 확인
-export async function deviceInfo(req, env, email) {
-  const c = getCookie(req, 'dev');
-  if (!c) return { registered: false, reason: 'no_cookie' };
-  const [id, sig] = c.split('.');
-  if (!id || !sig || !UUID.test(id)) return { registered: false, reason: 'bad_format' };
-  if (!safeEqual(sig, await hmac(env.DEVICE_SECRET, id))) return { registered: false, reason: 'bad_signature' };
-  const r = await sb(env, `devices?id=eq.${id}&select=status,owner_email,name`);
-  if (!r.ok) return { registered: false, reason: 'db_error' };
-  const row = (await r.json())[0];
-  if (!row) return { registered: false, reason: 'not_found' };
-  if (row.status !== 'active') return { registered: false, reason: 'not_active' };
-  if (row.owner_email && email && normEmail(row.owner_email) !== normEmail(email)) return { registered: false, reason: 'owner_mismatch', ownerMismatch: true };
-  return { registered: true, reason: 'ok', id, ownerEmail: row.owner_email || null, nickname: row.name || null };
-}
-

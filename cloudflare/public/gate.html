@@ -4,108 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>로그인</title>
+<title>jshome1117</title>
 <!-- 색상 설정: colors.css 파일에서 수정하세요 -->
 <link rel="stylesheet" href="/colors.css">
 <style>
 :root{--sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.7 var(--sans);word-break:keep-all}
-main{max-width:560px;margin:0 auto;padding:48px 24px}
-h1{font-size:1.5rem;line-height:1.4;margin:0 0 8px}
-p{margin:0 0 16px;color:var(--muted)}
-label{display:block;font-weight:500;margin-bottom:14px}
-input{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;border:1px solid var(--rule);border-radius:4px;background:var(--white)}
-button{font:inherit;font-weight:500;cursor:pointer;padding:11px 22px;border-radius:4px;border:0;background:var(--pine);color:var(--white)}
-button.ghost{background:transparent;color:var(--pine);border:1px solid var(--pine)}
-button.big{font-size:1.125rem;padding:14px 32px}
-.err{color:var(--danger);min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
-.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
-.adminlink{margin-top:40px;font-size:.9rem}
+main{max-width:560px;margin:0 auto;padding:96px 24px;text-align:center}
+h1{font-size:2rem;line-height:1.3;margin:0 0 32px}
+button{font:inherit;font-weight:600;cursor:pointer;padding:14px 32px;border-radius:4px;border:0;background:var(--pine);color:var(--white);font-size:1.125rem}
+.err{color:var(--danger);min-height:1.5em;margin:16px 0 0;font-size:.9375rem}
 :focus-visible{outline:3px solid var(--pine);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
-  <h1>로그인</h1>
-  <p id="intro">확인 중입니다…</p>
+  <h1>jshome1117</h1>
+  <button id="googleBtn" type="button">Google 이메일로 로그인하기</button>
   <p class="err" id="msg" role="alert"></p>
-
-  <div id="quickBox" hidden>
-    <p><strong id="who"></strong> 님으로 등록된 장비입니다.</p>
-    <button id="quickBtn" type="button" class="big">로그인 하기</button>
-    <div class="row">
-      <button id="showFormBtn" type="button" class="ghost">다른 정보로 등록하기</button>
-    </div>
-  </div>
-
-  <form id="registerForm" hidden>
-    <p>처음 접속하는 장비에서는 초대받은 이메일 주소와 별명을 한 번만 입력해 주세요. 입력하면 바로 로그인되고, 다음부터는 “로그인 하기” 버튼만 누르면 됩니다.</p>
-    <label>별명<input id="nickname" maxlength="30" autocomplete="nickname" placeholder="예) 토끼옥" required></label>
-    <label>이메일 주소<input id="email" type="email" autocomplete="email" placeholder="name@gmail.com" required></label>
-    <button type="submit" class="big">등록하고 로그인 하기</button>
-  </form>
-
-  <p class="adminlink"><a href="/admin">관리자 페이지</a></p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})});
-
-async function showMe(){
-  const me=await (await fetch('/api/me')).json();
-  if(me.loggedIn){location.href='/';return;}
-  if(me.deviceRegistered){
-    $('intro').textContent='버튼만 누르면 로그인됩니다.';
-    $('who').textContent=me.nickname||me.email||'';
-    $('quickBox').hidden=false;$('registerForm').hidden=true;
-  }else{
-    $('intro').textContent='처음 접속하는 장비입니다.';
-    $('quickBox').hidden=true;$('registerForm').hidden=false;
-  }
-}
-
-$('quickBtn').addEventListener('click',async()=>{
-  $('msg').textContent='';
+$('googleBtn').addEventListener('click',async()=>{
   try{
-    const r=await post('/api/quick-login');
-    if(r.ok){location.href='/';return;}
-    $('msg').textContent='등록된 장비가 아니거나, 초대·장비 등록이 해제됐습니다. 아래에 정보를 다시 입력해 주세요.';
-    $('quickBox').hidden=true;$('registerForm').hidden=false;
+    const cfg=await (await fetch('/api/config')).json();
+    sessionStorage.setItem('authNext','/');
+    location.href=cfg.supabaseUrl+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+'/auth/callback');
   }catch(_){$('msg').textContent='서버에 연결하지 못했습니다.';}
 });
-$('showFormBtn').addEventListener('click',()=>{$('quickBox').hidden=true;$('registerForm').hidden=false;});
-
-$('registerForm').addEventListener('submit',async e=>{
-  e.preventDefault();$('msg').textContent='';
-  try{
-    const r=await post('/api/register',{nickname:$('nickname').value,email:$('email').value});
-    if(r.ok){location.href='/';return;}
-    const d=await r.json().catch(()=>({}));
-    $('msg').textContent=
-      d.error==='nickname'?'별명을 입력해 주세요.':
-      d.error==='email'?'이메일 주소 형식이 올바르지 않습니다.':
-      d.error==='not_invited'?'초대된 이메일만 등록할 수 있습니다. 관리자에게 초대를 요청해 주세요.':
-      '등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
-  }catch(_){$('msg').textContent='서버에 연결하지 못했습니다.';}
-});
-
-// 초대 메일 링크로 들어온 경우: 이메일을 미리 채워 둡니다.
-function handleInviteHash(){
-  if(!location.hash)return;
-  const p=new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null,'',location.pathname+location.search);
-  const token=p.get('access_token');
-  if(token){
-    try{
-      const payload=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
-      if(payload.email)$('email').value=payload.email;
-    }catch(_){}
-    $('intro').textContent='초대받은 이메일로 별명과 이메일을 입력해 주세요.';
-    $('quickBox').hidden=true;$('registerForm').hidden=false;
+// 이미 로그인돼 있으면 대문으로, 초대 메일 링크로 왔으면 바로 로그인 처리합니다.
+(async()=>{
+  if(location.hash){
+    const p=new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null,'',location.pathname+location.search);
+    const token=p.get('access_token');
+    if(token){
+      const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:token})});
+      if(r.ok){location.href='/';return;}
+      $('msg').textContent='초대된 Google 계정만 로그인할 수 있습니다.';
+      return;
+    }
+    if(p.get('error')||p.get('error_code'))$('msg').textContent='초대된 Google 계정만 로그인할 수 있습니다.';
   }
-}
-showMe().then(handleInviteHash).catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';});
+  const me=await (await fetch('/api/me')).json().catch(()=>null);
+  if(me&&me.loggedIn)location.href='/';
+})();
 </script>
 </body>
 </html>
