@@ -66,6 +66,9 @@ main h2{margin:0 0 4px;font-size:1.5rem}
 .result{margin-top:12px;font-weight:600}
 .result.ok{color:var(--pine)} .result.no{color:var(--danger)}
 .empty{border:1px dashed var(--rule);border-radius:10px;padding:28px;text-align:center;color:var(--muted)}
+.q details{margin-top:14px;border:1px solid var(--rule);border-radius:8px;padding:10px 14px;background:var(--mint)}
+.q summary{cursor:pointer;font-weight:600;color:var(--pine);font-size:.9rem}
+.q details pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.9rem;margin:10px 0 4px;color:var(--ink)}
 @media(max-width:760px){.layout{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--rule)}}
 </style>
 </head>
@@ -180,6 +183,15 @@ function renderQuestions(questions){
       const input=document.createElement('input');input.type='text';input.placeholder='답안을 입력하세요';
       if(saved)input.value=saved.answer;
       div.appendChild(input);getAnswer=()=>input.value.trim();
+    }
+    if(q.submitted){
+      for(const [label,body] of [['제출한 답안',q.submittedAnswer],['답안지',q.answerSheet]]){
+        if(!body)continue;
+        const det=document.createElement('details');
+        const sum=document.createElement('summary');sum.textContent=label;
+        const pre=document.createElement('pre');pre.textContent=body;
+        det.append(sum,pre);div.appendChild(det);
+      }
     }
     const ta=document.createElement('textarea');ta.placeholder='코멘트 (선택) — 헷갈린 점, 외울 포인트 등';
     if(saved&&saved.comment)ta.value=saved.comment;

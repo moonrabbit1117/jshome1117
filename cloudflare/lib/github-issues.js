@@ -137,8 +137,15 @@ export function parseIssue(issue, comments = []) {
     answer,
     url: issue.html_url,
     submitted: !!comments[0], // 첫 번째 댓글(제출한 답안)이 있으면 풀어 완료한 문제
+    submittedAnswer: comments[0]?.body || '',
+    answerSheet: comments[1]?.body || '',
   };
 }
 
 // 제목(과목·챕터 포함), 이슈 번호, git URL, 출제일은 클라이언트로 보내지 않습니다.
-export const publicQuestion = (q) => ({ id: q.id, type: q.type, question: q.question, options: q.options, hasAnswer: !!q.answer });
+// 이미 푼 문제만 제출한 답안(첫 댓글)과 답안지(두 번째 댓글)를 함께 보여줍니다.
+export const publicQuestion = (q) => ({
+  id: q.id, type: q.type, question: q.question, options: q.options, hasAnswer: !!q.answer,
+  submitted: q.submitted,
+  ...(q.submitted ? { submittedAnswer: q.submittedAnswer, answerSheet: q.answerSheet } : {}),
+});
