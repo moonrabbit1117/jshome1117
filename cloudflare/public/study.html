@@ -10,7 +10,22 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.65 system-ui,"Noto Sans KR",sans-serif}
 a{color:var(--pine)}
-.layout{display:grid;grid-template-columns:280px 1fr;min-height:100vh}
+.wrap{max-width:1024px;margin:0 auto;padding:0 20px}
+@media(min-width:640px){.wrap{padding:0 32px}}
+header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--white) 95%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid color-mix(in srgb,var(--rule) 80%,transparent)}
+.bar{height:64px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:1.125rem;font-weight:700;letter-spacing:-.02em;text-decoration:none;color:var(--ink)}
+.logo:hover{color:var(--pine)}
+nav{display:none;align-items:center;gap:28px;font-size:.875rem;font-weight:500}
+nav a{text-decoration:none;color:var(--muted)}
+nav a:hover,nav a.on{color:var(--pine)}
+@media(min-width:768px){nav{display:flex}#menuBtn{display:none}}
+#menuBtn{background:none;border:0;padding:8px;border-radius:8px;color:var(--muted);cursor:pointer}
+#menuBtn:hover{background:var(--mint)}
+#mobileMenu{display:none;background:var(--white);border-bottom:1px solid var(--rule);padding:16px 20px;font-size:.875rem;font-weight:500}
+#mobileMenu.open{display:block}
+#mobileMenu a{display:block;padding:4px 0;text-decoration:none;color:var(--muted);margin-bottom:8px}
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 64px)}
 aside{background:var(--mint);padding:28px 22px;border-right:1px solid var(--rule)}
 aside h1{font-size:1.25rem;margin:0 0 6px}
 aside .sub{color:var(--muted);font-size:.9rem;margin:0 0 20px}
@@ -29,8 +44,6 @@ aside .sub{color:var(--muted);font-size:.9rem;margin:0 0 20px}
 .cal button.sel .dot{color:var(--white)}
 main{padding:32px clamp(20px,4vw,48px);max-width:860px}
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-.logoutBtn{flex:none;border:1.5px solid var(--pine);background:transparent;color:var(--pine);border-radius:6px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer}
-.logoutBtn:hover{background:var(--mint)}
 main h2{margin:0 0 4px;font-size:1.5rem}
 .meta{color:var(--muted);margin:0 0 24px}
 .q{border:1px solid var(--rule);border-radius:10px;padding:20px;margin-bottom:18px;background:var(--white)}
@@ -50,6 +63,28 @@ main h2{margin:0 0 4px;font-size:1.5rem}
 </style>
 </head>
 <body>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="/">둘이서 홈</a>
+    <nav>
+      <a href="/study" class="on">공부방</a>
+      <a href="/#spaces">주방</a>
+      <a href="/#spaces">수납장</a>
+      <a href="/#notes">메모장</a>
+      <a href="/#budget">가계부</a>
+    </nav>
+    <button id="menuBtn" type="button" aria-label="메뉴 열기">
+      <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+  </div>
+  <div id="mobileMenu">
+    <a href="/study">공부방</a>
+    <a href="/#spaces">주방</a>
+    <a href="/#spaces">수납장</a>
+    <a href="/#notes">메모장</a>
+    <a href="/#budget">가계부</a>
+  </div>
+</header>
 <div class="layout">
   <aside>
     <h1>매일 3문제</h1>
@@ -69,7 +104,6 @@ main h2{margin:0 0 4px;font-size:1.5rem}
   <main>
     <div class="topbar">
       <h2 id="dateTitle">불러오는 중…</h2>
-      <button id="logoutBtn" type="button" class="logoutBtn">로그아웃</button>
     </div>
     <p class="meta" id="dateMeta"></p>
     <div id="panel"></div>
@@ -77,10 +111,7 @@ main h2{margin:0 0 4px;font-size:1.5rem}
 </div>
 <script>
 const $=id=>document.getElementById(id);
-$('logoutBtn').addEventListener('click',async()=>{
-  await fetch('/api/logout',{method:'POST'}).catch(()=>{});
-  location.href='/gate';
-});
+$('menuBtn').addEventListener('click',()=>$('mobileMenu').classList.toggle('open'));
 let state={today:null,date:null,month:null,days:{},questionDates:[],answers:{}};
 const fmt=d=>d.toISOString().slice(0,10);
 function shiftMonth(m,delta){const[y,mo]=m.split('-').map(Number);const d=new Date(Date.UTC(y,mo-1+delta,1));return fmt(d).slice(0,7);}
