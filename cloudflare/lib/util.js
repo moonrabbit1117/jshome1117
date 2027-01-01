@@ -66,7 +66,8 @@ export const SESSION_MAX_AGE = 7 * 24 * 3600;
 export async function makeSessionCookie(env, email) {
   const payload = b64uText(JSON.stringify({ email: normEmail(email), exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE }));
   const sig = await hmac(env.DEVICE_SECRET, 'sess:' + payload);
-  return `sess=${payload}.${sig}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_MAX_AGE}`;
+  const expires = new Date(Date.now() + SESSION_MAX_AGE * 1000).toUTCString();
+  return `sess=${payload}.${sig}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_MAX_AGE}; Expires=${expires}`;
 }
 
 export async function parseSession(req, env) {
@@ -112,16 +113,17 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // 장비 쿠키(dev)가 활성 장비인지, 소유자가 지정돼 있으면 세션 이메일과 같은지 확인
 export async function deviceInfo(req, env, email) {
   const c = getCookie(req, 'dev');
-  if (!c) return { registered: false };
+  if (!c) return { registered: false, reason: 'no_cookie' };
   const [id, sig] = c.split('.');
-  if (!id || !sig || !UUID.test(id)) return { registered: false };
-  if (!safeEqual(sig, await hmac(env.DEVICE_SECRET, id))) return { registered: false };
+  if (!id || !sig || !UUID.test(id)) return { registered: false, reason: 'bad_format' };
+  if (!safeEqual(sig, await hmac(env.DEVICE_SECRET, id))) return { registered: false, reason: 'bad_signature' };
   const r = await sb(env, `devices?id=eq.${id}&select=status,owner_email`);
-  if (!r.ok) return { registered: false };
+  if (!r.ok) return { registered: false, reason: 'db_error' };
   const row = (await r.json())[0];
-  if (!row || row.status !== 'active') return { registered: false };
-  if (row.owner_email && email && normEmail(row.owner_email) !== normEmail(email)) return { registered: false, ownerMismatch: true };
-  return { registered: true, id, ownerEmail: row.owner_email || null };
+  if (!row) return { registered: false, reason: 'not_found' };
+  if (row.status !== 'active') return { registered: false, reason: 'not_active' };
+  if (row.owner_email && email && normEmail(row.owner_email) !== normEmail(email)) return { registered: false, reason: 'owner_mismatch', ownerMismatch: true };
+  return { registered: true, reason: 'ok', id, ownerEmail: row.owner_email || null };
 }
 
 export async function upsertAllowedUser(env, fields) {

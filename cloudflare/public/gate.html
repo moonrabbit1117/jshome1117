@@ -63,6 +63,7 @@ async function showMe(){
   const r=await fetch('/api/me');
   if(!r.ok){$('loginBox').hidden=false;$('userBox').hidden=true;return;}
   const me=await r.json();
+  $('intro').textContent='로그인은 됐어요. 이 장비 등록만 확인하면 됩니다.';
   $('loginBox').hidden=true;$('userBox').hidden=false;
   $('email').textContent=me.email;
   $('adminBtn').hidden=!me.isAdmin;
@@ -70,7 +71,16 @@ async function showMe(){
     $('deviceState').textContent='이 장비는 등록된 장비입니다.';
     $('enrollForm').hidden=true;$('homeBtn').hidden=false;
   }else{
-    $('deviceState').textContent='이 장비는 아직 등록되지 않았습니다.';
+    const reasons={
+      no_cookie:'이 브라우저에 장비 등록 표시가 남아 있지 않습니다. 등록 코드를 입력해 주세요.',
+      bad_signature:'예전 장비 등록 표시가 지금 설정과 맞지 않습니다. 등록 코드를 새로 입력해 주세요.',
+      bad_format:'장비 등록 표시가 올바르지 않습니다. 등록 코드를 새로 입력해 주세요.',
+      owner_mismatch:'이 장비는 다른 계정용으로 등록돼 있습니다.',
+      not_found:'등록됐던 장비를 찾을 수 없습니다. 등록 코드를 새로 입력해 주세요.',
+      not_active:'등록됐던 장비가 해제된 상태입니다. 등록 코드를 새로 입력해 주세요.',
+      db_error:'장비 정보를 확인하지 못했습니다. 잠시 뒤 새로고침해 주세요.'
+    };
+    $('deviceState').textContent=reasons[me.deviceReason]||'이 장비는 아직 등록되지 않았습니다.';
     $('enrollForm').hidden=false;$('homeBtn').hidden=true;
   }
 }

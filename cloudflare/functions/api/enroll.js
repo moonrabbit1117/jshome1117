@@ -24,5 +24,7 @@ export async function onRequestPost({ request, env }) {
   });
   if (!u.ok) return json({ error: 'server' }, 500);
   const sig = await hmac(env.DEVICE_SECRET, device.id);
-  return json({ ok: true }, 200, { 'Set-Cookie': `dev=${device.id}.${sig}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=31536000` });
+  const maxAge = 31536000; // 1년. 로그인 세션(7일)이 끝나도 장비 등록은 유지됩니다.
+  const expires = new Date(Date.now() + maxAge * 1000).toUTCString();
+  return json({ ok: true }, 200, { 'Set-Cookie': `dev=${device.id}.${sig}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}; Expires=${expires}` });
 }

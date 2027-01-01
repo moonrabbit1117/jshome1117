@@ -74,6 +74,8 @@ assert.equal((await gate('/')).status, 302); assert.match((await gate('/')).head
 assert.equal((await gate('/api/issues')).status, 401); ok('로그인 없이는 API도 401');
 for (const p of ['/colors.css', '/gate', '/admin', '/auth/callback']) assert.equal((await gate(p)).status, 200);
 ok('게이트/어드민/콜백 페이지는 열려 있음');
+const cookieRes = await middleware({ request: req('/api/enroll', { method: 'POST' }), env, next: async () => new Response('{}', { headers: { 'Set-Cookie': 'dev=x.y; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=31536000' } }) });
+assert.match(cookieRes.headers.get('Set-Cookie') || '', /dev=x\.y.*Max-Age=31536000/); ok('미들웨어가 Set-Cookie를 보존함');
 assert.equal(oldAdminLogin().status, 410); ok('옛 비밀번호 관리자 로그인은 410으로 비활성화');
 
 // 초대되지 않은 계정 거부, 관리자 세션 발급
@@ -120,7 +122,7 @@ assert.equal((await enroll({ request: req('/api/enroll', { method: 'POST', body:
 assert.equal((await enroll({ request: req('/api/enroll', { method: 'POST', body: { code }, cookie: adm }), env })).status, 403); ok('소유자가 아닌 계정은 장비 등록 불가(코드 미소모)');
 assert.equal((await enroll({ request: req('/api/enroll', { method: 'POST', body: { code: 'AAAAA-BBBBB' }, cookie: mem }), env })).status, 400); ok('틀린 코드 거부');
 const en = await enroll({ request: req('/api/enroll', { method: 'POST', body: { code: code.toLowerCase() }, cookie: mem }), env });
-assert.equal(en.status, 200); const dev = cookieOf(en); assert.match(en.headers.get('Set-Cookie'), /HttpOnly.*Secure.*SameSite=Strict/);
+assert.equal(en.status, 200); const dev = cookieOf(en); assert.match(en.headers.get('Set-Cookie'), /HttpOnly.*Secure.*SameSite=Lax.*Max-Age=31536000.*Expires=/);
 assert.equal(tables.devices[0].status, 'active'); ok('소유자 로그인 + 올바른 코드로 장비 등록');
 assert.equal((await enroll({ request: req('/api/enroll', { method: 'POST', body: { code }, cookie: mem }), env })).status, 400); ok('코드는 한 번만 사용 가능');
 

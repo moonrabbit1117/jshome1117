@@ -7,6 +7,12 @@ const cache = new Map(); // email -> { ok, at } (초대 해제 후 최대 DEVICE
 
 function secure(res) {
   const r = new Response(res.body, res);
+  // 응답을 새로 만들 때 Set-Cookie가 빠지는 런타임이 있어 명시적으로 옮깁니다.
+  const cookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  if (cookies.length) {
+    r.headers.delete('Set-Cookie');
+    for (const c of cookies) r.headers.append('Set-Cookie', c);
+  }
   r.headers.set('X-Content-Type-Options', 'nosniff');
   r.headers.set('X-Frame-Options', 'DENY');
   r.headers.set('Referrer-Policy', 'no-referrer');
