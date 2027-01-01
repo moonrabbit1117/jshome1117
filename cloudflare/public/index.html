@@ -3,136 +3,195 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>[회사명] | [한 줄 소개]</title>
-<meta name="description" content="[회사명]을 소개하는 페이지입니다.">
-<!-- 수정 안내: 대괄호 [ ] 로 표시된 부분을 실제 내용으로 바꾸면 됩니다. 이메일/전화번호는 문의 섹션에 있습니다. -->
+<meta name="robots" content="noindex">
+<title>둘이서 홈 | 우리 둘만의 공간</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <!-- 색상 설정: colors.css 파일에서 수정하세요 -->
 <link rel="stylesheet" href="/colors.css">
 <style>
-:root{
-  --serif:"Noto Serif KR","Nanum Myeongjo","Batang",serif;
-  --sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
-}
+:root{--sans:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 1rem/1.75 var(--sans);word-break:keep-all}
+body{margin:0;background:var(--white);color:var(--ink);font:400 1rem/1.6 var(--sans);word-break:keep-all;-webkit-font-smoothing:antialiased}
+::selection{background:color-mix(in srgb,var(--pine) 20%,transparent);color:var(--pine)}
 a{color:inherit}
-:focus-visible{outline:3px solid var(--pine);outline-offset:3px}
-.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
-header{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
-.brand{font:700 1.15rem var(--serif);text-decoration:none}
-nav a{margin-left:24px;text-decoration:none;color:var(--muted);font-weight:500}
+.wrap{max-width:1024px;margin:0 auto;padding:0 20px}
+@media(min-width:640px){.wrap{padding:0 32px}}
+header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--white) 95%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid color-mix(in srgb,var(--rule) 80%,transparent)}
+.bar{height:64px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:1.125rem;font-weight:700;letter-spacing:-.02em;text-decoration:none}
+.logo:hover{color:var(--pine)}
+nav{display:none;align-items:center;gap:28px;font-size:.875rem;font-weight:500;color:var(--muted)}
+nav a{text-decoration:none}
 nav a:hover{color:var(--pine)}
-.hero{background:var(--mint);padding:72px 0 80px}
-.hero h1{font:700 clamp(2rem,5.2vw,3.5rem)/1.3 var(--serif);letter-spacing:-.01em;margin:0 0 20px;max-width:18em}
-.hero p{font-size:1.125rem;color:var(--muted);max-width:34em;margin:0 0 32px}
-.btn{display:inline-block;padding:13px 26px;border-radius:4px;background:var(--pine);color:var(--white);text-decoration:none;font-weight:500}
+.logout{font:600 .875rem var(--sans);background:none;border:0;color:var(--pine);cursor:pointer;padding:0}
+.logout:hover{color:var(--pine-dark)}
+@media(min-width:768px){nav{display:flex}#menuBtn{display:none}}
+#menuBtn{background:none;border:0;padding:8px;border-radius:8px;color:var(--muted);cursor:pointer}
+#menuBtn:hover{background:var(--mint)}
+#mobileMenu{display:none;background:var(--white);border-bottom:1px solid var(--rule);padding:16px 20px;font-size:.875rem;font-weight:500;color:var(--muted)}
+#mobileMenu.open{display:block}
+#mobileMenu a{display:block;padding:4px 0;text-decoration:none;margin-bottom:8px}
+#mobileMenu .logout{display:block;padding:4px 0}
+section{padding:80px 0;border-bottom:1px solid color-mix(in srgb,var(--rule) 70%,transparent)}
+@media(min-width:640px){section{padding:96px 0}}
+.tint{background:var(--mint)}
+.hero{padding:80px 0}
+@media(min-width:640px){.hero{padding:112px 0}}
+h1{font-size:1.875rem;font-weight:700;letter-spacing:-.02em;line-height:1.25;margin:0}
+@media(min-width:640px){h1{font-size:3rem}}
+h2{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;margin:0 0 16px}
+@media(min-width:640px){h2{font-size:1.875rem}}
+.lead{margin:20px 0 0;font-size:1rem;color:var(--muted);max-width:42rem;line-height:1.7}
+@media(min-width:640px){.lead{font-size:1.125rem}}
+.sub{margin:0 0 32px;font-size:.875rem;color:var(--muted);line-height:1.7}
+@media(min-width:640px){.sub{font-size:1rem}}
+.btns{margin-top:36px;display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:12px 24px;border-radius:6px;background:var(--pine);color:var(--white);font-size:.875rem;font-weight:500;text-decoration:none;border:1px solid var(--pine);cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05)}
 .btn:hover{background:var(--pine-dark)}
-.btn.ghost{background:transparent;color:var(--pine);border:1.5px solid var(--pine);margin-left:10px}
-.btn.ghost:hover{background:var(--white)}
-section{padding:72px 0}
-h2{font:700 clamp(1.5rem,3.2vw,2rem)/1.35 var(--serif);margin:0 0 32px}
-.items{display:grid;grid-template-columns:repeat(3,1fr);gap:40px}
-.items div{border-top:3px solid var(--pine);padding-top:16px}
-.items h3{font:600 1.15rem var(--serif);margin:0 0 8px}
-.items p{margin:0;color:var(--muted)}
-.about{border-top:1px solid var(--rule)}
-.about .cols{display:grid;grid-template-columns:3fr 2fr;gap:56px}
-.about p{margin:0;max-width:36em}
-dl{margin:0}
-dl div{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--rule)}
-dt{color:var(--muted)} dd{margin:0;font-weight:500}
-.contact{background:var(--mint)}
-.contact p{margin:0 0 24px;max-width:32em}
-.contact .info{margin-top:24px;color:var(--muted)}
-footer{padding:28px 0;color:var(--muted);font-size:.875rem}
-@media (max-width:720px){
-  .items,.about .cols{grid-template-columns:1fr;gap:28px}
-  .hero{padding:48px 0 56px} section{padding:52px 0}
-  nav a{margin-left:16px}
-  .btn.ghost{margin:12px 0 0}
-}
-.navbtn{margin-left:24px;font:500 1rem var(--sans);background:none;border:0;color:var(--pine);cursor:pointer;padding:0}
-.navbtn:hover{text-decoration:underline}
-nav a[hidden]{display:none}
-dialog{border:0;border-radius:6px;padding:28px;width:min(360px,calc(100% - 32px));background:var(--paper);color:var(--ink)}
-dialog::backdrop{background:var(--backdrop)}
-dialog h2{font-size:1.4rem;margin:0 0 20px}
-label{display:block;font-weight:500;margin-bottom:14px}
-input{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;border:1px solid var(--rule);border-radius:4px;background:var(--white)}
-.err{color:var(--danger);min-height:1.5em;margin:0 0 12px;font-size:.9375rem}
-.row{display:flex;gap:10px;justify-content:flex-end}
-.row .btn{margin:0;font:inherit;font-weight:500;cursor:pointer;border:0}
-.row .btn.ghost{border:1.5px solid var(--pine)}
-#study{border-top:1px solid var(--rule)}
-.meta{color:var(--muted);font-size:.9rem}
-.issue{border-top:1px solid var(--rule);padding:18px 0}
-.issue h3{font:600 1.1rem var(--serif);margin:0 0 4px}
-.issue h3 a{text-decoration:none}
-.issue h3 a:hover{color:var(--pine)}
-.tag{display:inline-block;padding:0 8px;border:1px solid var(--rule);border-radius:99px;font-size:.8125rem;margin-left:6px}
-details{margin-top:10px}
-summary{cursor:pointer;color:var(--pine);font-weight:500}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .9375rem/1.7 var(--sans);background:var(--mint);padding:14px 16px;border-radius:4px;margin:10px 0 0}
-.md{margin-top:12px;overflow-wrap:anywhere}
-.md h1,.md h2,.md h3,.md h4{font:600 1.05rem var(--serif);margin:20px 0 8px}
-.md h1{font-size:1.25rem}.md h2{font-size:1.15rem}
-.md p,.md ul,.md ol{margin:8px 0}
-.md ul,.md ol{padding-left:1.4em}
-.md ul.contains-task-list{list-style:none;padding-left:0}
-.md code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;background:var(--mint);padding:1px 5px;border-radius:3px}
-.md pre{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.875rem;white-space:pre;overflow-x:auto}
-.md pre code{background:none;padding:0}
-.md blockquote{margin:10px 0;padding:2px 14px;border-left:3px solid var(--pine);color:var(--muted)}
-.md table{border-collapse:collapse;display:block;overflow-x:auto}
-.md th,.md td{border:1px solid var(--rule);padding:6px 10px}
-.md img{max-width:100%;height:auto}
-.md hr{border:0;border-top:1px solid var(--rule)}
-.md .anchor,.md .octicon{display:none}
+.btn.ghost{background:transparent;color:var(--pine)}
+.btn.ghost:hover{background:color-mix(in srgb,var(--pine) 5%,transparent)}
+.grid3{display:grid;grid-template-columns:1fr;gap:40px}
+@media(min-width:768px){.grid3{grid-template-columns:repeat(3,1fr);gap:32px}}
+.card{border-top:2px solid var(--pine);padding-top:20px;display:flex;flex-direction:column;justify-content:space-between}
+.card h3{font-size:1.125rem;font-weight:700;margin:0 0 8px}
+.card .tag{font-size:.75rem;font-weight:500;color:var(--pine);margin:0 0 12px}
+.card p{font-size:.875rem;color:var(--muted);line-height:1.7;margin:0}
+.open{margin-top:24px;display:inline-flex;align-items:center;font-size:.875rem;font-weight:600;color:var(--pine);background:none;border:0;padding:0;cursor:pointer;text-decoration:none;width:fit-content}
+.open:hover{color:var(--pine-dark)}
+.open span{margin-left:4px;transition:transform .15s}
+.open:hover span{transform:translateX(4px)}
+.split{display:grid;grid-template-columns:1fr;gap:48px;align-items:start}
+@media(min-width:768px){.split{grid-template-columns:1fr 1fr}}
+dl{margin:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+dl div{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--rule);font-size:.875rem}
+dl div:last-child{border-bottom:0}
+@media(min-width:640px){dl div{font-size:1rem}}
+dt{color:var(--muted)} dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+dd.accent{color:var(--pine)}
+.note-form{max-width:672px;background:var(--white);padding:16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--rule) 80%,transparent);box-shadow:0 1px 2px rgba(0,0,0,.05);margin-bottom:32px}
+@media(min-width:640px){.note-form{padding:20px}}
+.authors{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;font-size:.75rem;font-weight:500;color:var(--muted)}
+.author{padding:4px 12px;border-radius:999px;font-size:.75rem;font-weight:600;border:0;cursor:pointer;background:#F3F4F6;color:var(--muted)}
+.author:hover{background:#E5E7EB}
+.author.on{background:var(--pine);color:var(--white)}
+.note-row{display:flex;flex-direction:column;gap:10px}
+@media(min-width:640px){.note-row{flex-direction:row}}
+.note-row input{flex:1;padding:10px 16px;border-radius:8px;border:1px solid #D1D5DB;font:400 .875rem var(--sans);color:var(--ink)}
+.note-row input:focus{outline:2px solid color-mix(in srgb,var(--pine) 40%,transparent);border-color:var(--pine)}
+.note-row button{padding:10px 24px;border-radius:8px;background:var(--pine);color:var(--white);border:0;font:500 .875rem var(--sans);cursor:pointer;white-space:nowrap}
+.note-row button:hover{background:var(--pine-dark)}
+#notesList{max-width:672px;display:grid;gap:12px}
+.note{background:var(--white);padding:16px 20px;border-radius:12px;border:1px solid color-mix(in srgb,var(--rule) 80%,transparent);display:flex;justify-content:space-between;gap:16px;align-items:flex-start;animation:fadeIn .25s ease-out}
+.note .who{display:flex;gap:12px;align-items:flex-start}
+.badge{margin-top:2px;padding:2px 10px;border-radius:999px;font-size:.75rem;font-weight:600;border:1px solid;white-space:nowrap}
+.badge.wife{background:#FFF1F2;color:#BE123C;border-color:#FECDD3}
+.badge.husband{background:color-mix(in srgb,var(--pine) 10%,transparent);color:var(--pine);border-color:color-mix(in srgb,var(--pine) 20%,transparent)}
+.note p{margin:0;font-size:.875rem;line-height:1.7}
+.note time{font-size:.75rem;color:#9CA3AF;white-space:nowrap;margin-top:2px}
+.empty{max-width:672px;font-size:.875rem;color:var(--muted)}
+footer{padding:32px 0;font-size:.75rem;color:var(--muted)}
+.foot{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:space-between}
+@media(min-width:640px){.foot{flex-direction:row}}
+#overlay{display:none;position:fixed;inset:0;z-index:50;background:var(--backdrop);backdrop-filter:blur(2px);align-items:center;justify-content:center;padding:16px}
+#overlay.open{display:flex}
+.modal{background:var(--white);width:100%;max-width:512px;border-radius:16px;box-shadow:0 20px 40px rgba(0,0,0,.18);border:1px solid var(--rule);overflow:hidden;animation:fadeIn .25s ease-out}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--rule);background:color-mix(in srgb,var(--mint) 60%,transparent)}
+.modal-head h3{margin:0;font-size:1rem;font-weight:700}
+.modal-head button{background:none;border:0;padding:6px;border-radius:8px;color:var(--muted);cursor:pointer}
+.modal-head button:hover{background:#E5E7EB}
+.modal-body{padding:24px;font-size:.875rem;color:var(--muted);line-height:1.7}
+.modal-foot{padding:16px 24px;border-top:1px solid #F3F4F6;background:#F9FAFB;display:flex;justify-content:flex-end}
+.modal-foot button{padding:8px 16px;border-radius:6px;background:var(--pine);color:var(--white);border:0;font:500 .875rem var(--sans);cursor:pointer}
+.modal-foot button:hover{background:var(--pine-dark)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+:focus-visible{outline:3px solid var(--pine);outline-offset:2px}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <a class="brand" href="#top">[회사명]</a>
-    <nav aria-label="주요 메뉴"><a href="#service">서비스</a><a href="#about">소개</a><a href="#contact">문의</a><a href="/study">학습 기록</a><button id="logoutBtn" type="button" class="navbtn">로그아웃</button></nav>
-  </header>
-</div>
+<header>
+  <div class="wrap bar">
+    <a class="logo" href="#top">둘이서 홈</a>
+    <nav>
+      <a href="/study">공부방</a>
+      <a href="#spaces">주방</a>
+      <a href="#spaces">수납장</a>
+      <a href="#notes">메모장</a>
+      <a href="#budget">가계부</a>
+      <button class="logout" type="button">로그아웃</button>
+    </nav>
+    <button id="menuBtn" type="button" aria-label="메뉴 열기">
+      <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+  </div>
+  <div id="mobileMenu">
+    <a href="/study">공부방</a>
+    <a href="#spaces">주방</a>
+    <a href="#spaces">수납장</a>
+    <a href="#notes">메모장</a>
+    <a href="#budget">가계부</a>
+    <button class="logout" type="button">로그아웃</button>
+  </div>
+</header>
 
 <main id="top">
-  <div class="hero">
+  <section class="tint hero">
     <div class="wrap">
-      <h1>[누구]를 위해 [무엇]을 더 쉽게 만듭니다</h1>
-      <p>[회사명]은 [서비스 이름]을 만들고 운영합니다. 복잡한 과정을 줄이고, 필요한 결과에 바로 닿을 수 있게 돕습니다.</p>
-      <a class="btn" href="#contact">문의하기</a><a class="btn ghost" href="#service">서비스 보기</a>
-    </div>
-  </div>
-
-  <section id="service">
-    <div class="wrap">
-      <h2>이런 일을 합니다</h2>
-      <div class="items">
-        <div><h3>[핵심 기능 1]</h3><p>[이 기능으로 사용자가 무엇을 할 수 있는지 한두 문장으로 설명합니다.]</p></div>
-        <div><h3>[핵심 기능 2]</h3><p>[이 기능으로 사용자가 무엇을 할 수 있는지 한두 문장으로 설명합니다.]</p></div>
-        <div><h3>[핵심 기능 3]</h3><p>[이 기능으로 사용자가 무엇을 할 수 있는지 한두 문장으로 설명합니다.]</p></div>
+      <h1>우리의 오늘, 한눈에 보기</h1>
+      <p class="lead" id="heroSub"></p>
+      <div class="btns">
+        <a class="btn" href="/study">공부방 바로가기</a>
+        <a class="btn ghost" href="#notes">빠른 메모 남기기</a>
       </div>
     </div>
   </section>
 
-  <section id="about" class="about">
-    <div class="wrap cols">
+  <section id="spaces">
+    <div class="wrap">
+      <h2 style="margin-bottom:48px">우리 집 공간</h2>
+      <div class="grid3">
+        <article class="card">
+          <div>
+            <h3>주방 (Kitchen)</h3>
+            <p class="tag">레시피 &amp; 냉장고 관리</p>
+            <p>오늘 뭐 먹을지 고민될 때 확인하는 레시피와 냉장고/냉동실 식재료 현황입니다.</p>
+          </div>
+          <button class="open" type="button" data-modal="kitchen">주방 열기 <span>→</span></button>
+        </article>
+        <article class="card">
+          <div>
+            <h3>수납장 (Storage)</h3>
+            <p class="tag">살림 &amp; 물건 위치</p>
+            <p>계절 옷, 생필품, 공구 등 어디에 뒀는지 헷갈리는 물건들의 위치와 재고를 기록합니다.</p>
+          </div>
+          <button class="open" type="button" data-modal="storage">수납장 열기 <span>→</span></button>
+        </article>
+        <article class="card">
+          <div>
+            <h3>메모장 (Memo)</h3>
+            <p class="tag">둘만의 공유 메모</p>
+            <p>장보기 리스트, 서로에게 남기는 짧은 말, 잊지 말아야 할 일정 메모를 모아둡니다.</p>
+          </div>
+          <a class="open" href="#notes">메모장 열기 <span>→</span></a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="budget" class="tint">
+    <div class="wrap split">
       <div>
-        <h2>[회사명]은 이런 팀입니다</h2>
-        <p>[회사나 팀이 어떤 문제를 풀기 위해 시작되었는지, 지금 어떤 일을 하고 있는지 소개하는 짧은 글을 넣습니다.]</p>
+        <h2>이번 달 우리 집 가계부</h2>
+        <p class="sub" style="max-width:28rem">수입·지출 현황과 고정비 납부 여부를 확인합니다.</p>
+        <button class="btn" type="button" data-modal="budget" style="padding:10px 20px">가계부 상세 보기</button>
       </div>
       <dl>
-        <div><dt>설립</dt><dd>[연도]</dd></div>
-        <div><dt>위치</dt><dd>[도시]</dd></div>
-        <div><dt>팀 규모</dt><dd>[인원]명</dd></div>
+        <div><dt>이번 달 총 지출</dt><dd>아직 기록 없음</dd></div>
+        <div><dt>남은 예산</dt><dd class="accent">아직 기록 없음</dd></div>
+        <div><dt>최근 기록</dt><dd>아직 기록 없음</dd></div>
       </dl>
     </div>
   </section>
@@ -140,28 +199,129 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 .9375rem/1.7 var(--sans
   <section id="study">
     <div class="wrap">
       <h2>매일 3문제, 정보처리기사 학습 기록</h2>
-      <p class="meta">오늘의 문제를 풀고, 채점 결과와 코멘트가 날짜별로 기록됩니다.</p>
-      <p><a class="btn" href="/study">오늘의 3문제 풀러 가기</a></p>
+      <p class="sub">오늘의 문제를 풀고, 채점 결과와 코멘트가 날짜별로 기록됩니다.</p>
+      <div class="btns" style="margin-top:0">
+        <a class="btn" href="/study">오늘의 3문제 풀러 가기</a>
+        <a class="btn ghost" href="/study">학습 기록 보기</a>
+      </div>
     </div>
   </section>
 
-  <section id="contact" class="contact">
+  <section id="notes" class="tint">
     <div class="wrap">
-      <h2>문의하기</h2>
-      <p>도입 상담, 제휴, 기타 궁금한 점을 보내 주세요. 확인 후 회신드립니다.</p>
-      <a class="btn" href="mailto:hello@example.com">이메일 보내기</a>
-      <div class="info">이메일 hello@example.com<br>전화 [000-0000-0000]</div>
+      <h2 style="margin-bottom:12px">서로에게 남기는 말</h2>
+      <p class="sub" style="margin-bottom:28px">장보기 부탁이나 짧은 안부를 편하게 남겨두세요.</p>
+      <form class="note-form" id="noteForm">
+        <div class="authors">
+          <span style="margin-right:4px">작성자:</span>
+          <button type="button" class="author" data-author="남편">남편</button>
+          <button type="button" class="author" data-author="아내">아내</button>
+        </div>
+        <div class="note-row">
+          <input id="noteInput" type="text" maxlength="120" placeholder="예: 퇴근할 때 우유 하나만 사 와~" required>
+          <button type="submit">남기기</button>
+        </div>
+      </form>
+      <div id="notesList"></div>
+      <p class="empty" id="notesEmpty">아직 남긴 메모가 없어요. 메모는 지금 이 브라우저에만 저장돼요.</p>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">© 2026 [회사명]. All rights reserved.</div>
+  <div class="wrap foot">
+    <p style="margin:0">© <span id="year"></span> 둘이서 홈. 둘만의 공간.</p>
+    <p style="margin:0">최근 업데이트: <span id="updated"></span></p>
+  </div>
 </footer>
+
+<div id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button type="button" id="modalClose" aria-label="닫기">
+        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot"><button type="button" id="modalOk">닫기</button></div>
+  </div>
+</div>
+
 <script>
-document.getElementById('logoutBtn').addEventListener('click',async()=>{
-  await fetch('/api/logout',{method:'POST'}).catch(()=>{});
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+// 모바일 메뉴
+$('#menuBtn').addEventListener('click',()=>$('#mobileMenu').classList.toggle('open'));
+$$('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>$('#mobileMenu').classList.remove('open')));
+// 로그아웃
+$$('.logout').forEach(b=>b.addEventListener('click',async()=>{
+  await fetch('/api/logout',{method:'POST'}).catch(()=>null);
   location.href='/gate';
+}));
+// 오늘 날짜와 공부 현황
+const now=new Date(), days=['일','월','화','수','목','금','토'];
+const dateText=`${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
+$('#heroSub').textContent=dateText+' · 오늘의 정보처리기사 3문제 대기 중';
+$('#year').textContent=now.getFullYear();
+$('#updated').textContent=`${now.getFullYear()}.${String(now.getMonth()+1).padStart(2,'0')}.${String(now.getDate()).padStart(2,'0')}`;
+fetch('/api/study').then(r=>r.ok?r.json():null).then(d=>{
+  if(!d||!d.questions)return;
+  const done=(d.answers||[]).filter(a=>a.answer!=null).length;
+  $('#heroSub').textContent=dateText+(done>=d.questions.length&&d.questions.length
+    ?` · 오늘의 정보처리기사 ${d.questions.length}문제 완료`
+    :` · 오늘의 정보처리기사 ${d.questions.length}문제 중 ${done}문제 완료`);
+}).catch(()=>null);
+// 준비 중 팝업
+const modals={
+  kitchen:['주방 (Kitchen) — 레시피 & 냉장고 현황','레시피와 냉장고 관리는 아직 준비 중이에요.'],
+  storage:['수납장 (Storage) — 살림 & 물건 위치','물건 위치 기록은 아직 준비 중이에요.'],
+  budget:['우리 집 가계부','가계부는 아직 준비 중이에요.'],
+};
+function openModal(key){
+  const m=modals[key]; if(!m)return;
+  $('#modalTitle').textContent=m[0]; $('#modalBody').textContent=m[1];
+  $('#overlay').classList.add('open'); document.body.style.overflow='hidden';
+}
+function closeModal(){$('#overlay').classList.remove('open');document.body.style.overflow='';}
+$$('[data-modal]').forEach(b=>b.addEventListener('click',()=>openModal(b.dataset.modal)));
+$('#modalClose').addEventListener('click',closeModal);
+$('#modalOk').addEventListener('click',closeModal);
+$('#overlay').addEventListener('click',e=>{if(e.target===$('#overlay'))closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+// 메모 (이 브라우저에만 저장)
+const KEY='jshome1117-notes';
+let author='아내';
+function setAuthor(a){author=a;$$('.author').forEach(b=>b.classList.toggle('on',b.dataset.author===a));}
+$$('.author').forEach(b=>b.addEventListener('click',()=>setAuthor(b.dataset.author)));
+setAuthor('아내');
+fetch('/api/me').then(r=>r.json()).then(d=>{
+  if(d.email==='rod0528zero@gmail.com')setAuthor('남편');
+}).catch(()=>null);
+function loadNotes(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch{return[];}}
+function renderNotes(){
+  const notes=loadNotes(), list=$('#notesList');
+  list.replaceChildren();
+  $('#notesEmpty').style.display=notes.length?'none':'block';
+  for(const n of notes){
+    const card=document.createElement('div'); card.className='note';
+    const who=document.createElement('div'); who.className='who';
+    const badge=document.createElement('span');
+    badge.className='badge '+(n.author==='아내'?'wife':'husband'); badge.textContent=n.author;
+    const p=document.createElement('p'); p.textContent=n.text;
+    who.append(badge,p);
+    const t=document.createElement('time'); t.textContent=n.time;
+    card.append(who,t); list.append(card);
+  }
+}
+renderNotes();
+$('#noteForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const text=$('#noteInput').value.trim(); if(!text)return;
+  const d=new Date();
+  const time=`오늘 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const notes=[{author,text,time},...loadNotes()].slice(0,50);
+  localStorage.setItem(KEY,JSON.stringify(notes));
+  $('#noteInput').value=''; renderNotes();
 });
 </script>
 </body>
