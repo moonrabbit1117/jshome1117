@@ -1,4 +1,4 @@
-import { json, normEmail, allowedInfo, deviceInfo, makeSessionCookie } from '../../lib/util.js';
+import { json, normEmail, allowedInfo, markLogin, deviceInfo, makeSessionCookie } from '../../lib/util.js';
 
 // 관리자 Google 로그인 전용: Google 로그인 후 받은 Supabase access_token을 확인하고,
 // 관리자(ADMIN_EMAILS 또는 초대 목록의 관리자)일 때만 세션 쿠키(sess, via='google')를 발급합니다.
@@ -20,6 +20,7 @@ export async function onRequestPost({ request, env }) {
   const info = await allowedInfo(env, email);
   if (!info.isAdmin) return json({ error: 'not_admin' }, 403);
 
+  await markLogin(env, email);
   const device = await deviceInfo(request, env, email);
   return json(
     { ok: true, email, isAdmin: true, deviceRegistered: device.registered },
