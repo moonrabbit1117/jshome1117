@@ -17,7 +17,16 @@ h2{font-size:1.15rem;margin:36px 0 12px;border-top:1px solid var(--rule);padding
 h3{font-size:1rem;margin:24px 0 4px}
 p{margin:0 0 16px;color:var(--muted)}
 label{display:block;font-weight:500;margin-bottom:14px}
-input{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;border:1px solid var(--rule);border-radius:4px;background:var(--white)}
+input,select{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;border:1px solid var(--rule);border-radius:4px;background:var(--white)}
+.badge{display:inline-block;padding:2px 10px;border:1px solid var(--pine);border-radius:999px;color:var(--pine);font-size:.8rem;font-weight:600;margin-right:6px}
+.badge.off{border-color:var(--danger);color:var(--danger)}
+.card{border:1px solid var(--rule);border-radius:8px;padding:16px;margin-bottom:12px;background:var(--white)}
+.card .mail{font-weight:700;margin:8px 0 4px;overflow-wrap:anywhere}
+.card .meta{color:var(--muted);font-size:.9rem;margin:0}
+.card .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.card .actions button{padding:8px 14px;background:transparent;color:var(--pine);border:1px solid var(--pine);font-size:.9rem}
+.card .actions button.danger{color:var(--danger);border-color:var(--danger)}
+.ok{color:var(--pine);min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
 button{font:inherit;font-weight:500;cursor:pointer;padding:11px 22px;border-radius:4px;border:0;background:var(--pine);color:var(--white)}
 button.sm{padding:5px 12px;background:transparent;color:var(--danger);border:1px solid var(--danger)}
 button.ghost{background:transparent;color:var(--pine);border:1px solid var(--pine)}
@@ -41,6 +50,28 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertic
   <div id="panel" hidden>
     <p><strong id="email"></strong> 계정으로 로그인했습니다.</p>
 
+    <h2>초대 사용자 관리</h2>
+    <p>Google 이메일 계정만 초대할 수 있습니다. 초대된 사용자만 로그인 화면에서 별명과 이메일을 입력해 접속할 수 있습니다.</p>
+    <form id="inviteForm">
+      <label>Google 이메일<input id="inviteEmail" type="email" placeholder="user@gmail.com" required></label>
+      <label>권한
+        <select id="inviteRole">
+          <option value="member" selected>사용자</option>
+          <option value="admin">관리자</option>
+        </select>
+      </label>
+      <p class="ok" id="inviteOk" role="status"></p>
+      <p class="err" id="inviteMsg" role="alert"></p>
+      <button type="submit">초대 목록에 추가</button>
+      <p>초대 목록에 추가하면 해당 Gmail 주소로 초대 메일이 발송됩니다. 메일의 링크를 열거나 로그인 페이지에서 초대받은 이메일로 등록하면 접속할 수 있습니다.</p>
+    </form>
+
+    <h3><span id="inviteCount">초대된 사용자</span>
+      <button id="inviteRefresh" type="button" class="ghost" style="float:right;padding:6px 14px">새로고침</button>
+    </h3>
+    <label>검색<input id="inviteSearch" placeholder="이메일, 권한, 상태 검색"></label>
+    <div id="inviteList"></div>
+
     <h2>등록된 사용자 · 장비</h2>
     <p>장비 등록을 삭제하면 그 장비는 로그인해 있던 상태에서도 바로 접속이 막힙니다. 한 사용자에게 장비가 여러 개 등록될 수 있습니다.</p>
     <div id="users"></div>
@@ -55,6 +86,90 @@ th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--rule);vertic
 const $=id=>document.getElementById(id);
 const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})});
 const STATUS={pending:'대기',active:'등록됨',revoked:'해제됨'};
+const ROLE={admin:'관리자',member:'사용자'};
+const USTATUS={invited:'초대됨',active:'활성',revoked:'비활성'};
+let myEmail='';
+let inviteRows=[];
+const fmtDate=v=>v?new Date(v).toLocaleString('ko-KR',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}):'-';
+
+async function inviteAction(url,opts,okText){
+  const r=await fetch(url,opts);
+  const d=await r.json().catch(()=>({}));
+  if(r.ok){$('inviteOk').textContent=okText;$('inviteMsg').textContent='';}
+  else{$('inviteMsg').textContent=d.message||'처리하지 못했습니다.';$('inviteOk').textContent='';}
+  loadInvites();loadDevices();
+  return d;
+}
+
+function renderInvites(){
+  const q=$('inviteSearch').value.trim().toLowerCase();
+  const rows=inviteRows.filter(u=>!q||[u.email,ROLE[u.role],USTATUS[u.status]].join(' ').toLowerCase().includes(q));
+  $('inviteCount').textContent='초대된 사용자 '+inviteRows.length+'명';
+  const box=$('inviteList');box.textContent='';
+  if(!rows.length){box.textContent='초대된 사용자가 없습니다.';return;}
+  for(const u of rows){
+    const card=document.createElement('div');card.className='card';
+    const badges=document.createElement('div');
+    for(const [text,off] of [[ROLE[u.role]||u.role,false],[USTATUS[u.status]||u.status,u.status==='revoked']]){
+      const b=document.createElement('span');b.className='badge'+(off?' off':'');b.textContent=text;badges.appendChild(b);
+    }
+    card.appendChild(badges);
+    const mail=document.createElement('p');mail.className='mail';mail.textContent=u.email;card.appendChild(mail);
+    const meta=document.createElement('p');meta.className='meta';
+    meta.textContent='초대 '+fmtDate(u.created_at)+' · 마지막 로그인 '+(u.last_login_at?fmtDate(u.last_login_at):'없음')+(u.email===myEmail?' · 본인 계정':'');
+    card.appendChild(meta);
+    const actions=document.createElement('div');actions.className='actions';
+    const mk=(label,fn,danger)=>{
+      const b=document.createElement('button');b.type='button';b.textContent=label;
+      if(danger)b.className='danger';
+      b.addEventListener('click',fn);actions.appendChild(b);
+    };
+    mk('초대 메일 다시 보내기',async()=>{
+      const d=await inviteAction('/api/admin/invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:u.email,role:u.role})},'');
+      if(d.emailSent)$('inviteOk').textContent=u.email+' 주소로 초대 메일을 보냈습니다.';
+      else if(d.alreadyRegistered)$('inviteOk').textContent='이미 가입된 계정이라 초대 메일은 다시 보내지 못했습니다. 목록에는 그대로 있습니다.';
+    });
+    if(u.email!==myEmail){
+      if(u.status==='revoked'){
+        mk('활성화',()=>inviteAction('/api/admin/invites',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:u.email,status:'active'})},u.email+' 계정을 활성화했습니다.'));
+      }else{
+        mk('비활성화',()=>{
+          if(!confirm(u.email+' 계정을 비활성화할까요? 로그인해 있어도 바로 접속이 막힙니다.'))return;
+          inviteAction('/api/admin/invites',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:u.email,status:'revoked'})},u.email+' 계정을 비활성화했습니다.');
+        });
+      }
+      mk(u.role==='admin'?'사용자로 변경':'관리자로 변경',()=>{
+        const role=u.role==='admin'?'member':'admin';
+        inviteAction('/api/admin/invites',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:u.email,role})},u.email+' 권한을 '+(role==='admin'?'관리자':'사용자')+'로 변경했습니다.');
+      });
+      mk('초대 삭제',()=>{
+        if(!confirm(u.email+' 초대를 삭제할까요? 등록된 장비도 함께 지워지고 바로 접속이 막힙니다.'))return;
+        inviteAction('/api/admin/invites?email='+encodeURIComponent(u.email),{method:'DELETE'},u.email+' 초대를 삭제했습니다.');
+      },true);
+    }
+    card.appendChild(actions);
+    box.appendChild(card);
+  }
+}
+
+async function loadInvites(){
+  const r=await fetch('/api/admin/invites');
+  if(!r.ok){$('inviteMsg').textContent='초대 목록을 불러오지 못했습니다.';return;}
+  inviteRows=await r.json();
+  renderInvites();
+}
+
+$('inviteForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('inviteOk').textContent='';$('inviteMsg').textContent='';
+  const email=$('inviteEmail').value.trim();
+  try{
+    const d=await inviteAction('/api/admin/invite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,role:$('inviteRole').value})},'');
+    if(d.emailSent){$('inviteOk').textContent=email+' 주소로 초대 메일을 보냈습니다.';$('inviteEmail').value='';}
+    else if(d.alreadyRegistered){$('inviteOk').textContent='이미 가입된 계정이라 메일은 보내지 않았고, 초대 목록에만 추가했습니다.';$('inviteEmail').value='';}
+  }catch(_){$('inviteMsg').textContent='서버에 연결하지 못했습니다.';}
+});
+$('inviteSearch').addEventListener('input',renderInvites);
+$('inviteRefresh').addEventListener('click',loadInvites);
 
 async function googleLogin(){
   const cfg=await (await fetch('/api/config')).json();
@@ -108,9 +223,9 @@ $('logoutBtn').addEventListener('click',async()=>{await post('/api/logout');loca
     if(me.email)$('msg').textContent='관리자 Google 계정으로 로그인해 주세요.';
     return;
   }
-  $('loginBox').hidden=true;$('panel').hidden=false;$('email').textContent=me.email;
-  $('intro').textContent='등록된 사용자와 장비를 관리합니다.';
-  loadDevices();
+  $('loginBox').hidden=true;$('panel').hidden=false;$('email').textContent=me.email;myEmail=me.email;
+  $('intro').textContent='초대된 사용자와 등록된 장비를 관리합니다.';
+  loadInvites();loadDevices();
 })().catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';});
 </script>
 </body>

@@ -40,7 +40,7 @@ button.big{font-size:1.125rem;padding:14px 32px}
   </div>
 
   <form id="registerForm" hidden>
-    <p>처음 접속하는 장비에서는 별명과 이메일 주소를 한 번만 입력해 주세요. 입력하면 바로 로그인되고, 다음부터는 “로그인 하기” 버튼만 누르면 됩니다.</p>
+    <p>처음 접속하는 장비에서는 초대받은 이메일 주소와 별명을 한 번만 입력해 주세요. 입력하면 바로 로그인되고, 다음부터는 “로그인 하기” 버튼만 누르면 됩니다.</p>
     <label>별명<input id="nickname" maxlength="30" autocomplete="nickname" placeholder="예) 토끼옥" required></label>
     <label>이메일 주소<input id="email" type="email" autocomplete="email" placeholder="name@gmail.com" required></label>
     <button type="submit" class="big">등록하고 로그인 하기</button>
@@ -70,7 +70,7 @@ $('quickBtn').addEventListener('click',async()=>{
   try{
     const r=await post('/api/quick-login');
     if(r.ok){location.href='/';return;}
-    $('msg').textContent='등록된 장비가 아니거나, 관리자가 장비 등록을 삭제했습니다. 아래에 정보를 다시 입력해 주세요.';
+    $('msg').textContent='등록된 장비가 아니거나, 초대·장비 등록이 해제됐습니다. 아래에 정보를 다시 입력해 주세요.';
     $('quickBox').hidden=true;$('registerForm').hidden=false;
   }catch(_){$('msg').textContent='서버에 연결하지 못했습니다.';}
 });
@@ -85,11 +85,27 @@ $('registerForm').addEventListener('submit',async e=>{
     $('msg').textContent=
       d.error==='nickname'?'별명을 입력해 주세요.':
       d.error==='email'?'이메일 주소 형식이 올바르지 않습니다.':
+      d.error==='not_invited'?'초대된 이메일만 등록할 수 있습니다. 관리자에게 초대를 요청해 주세요.':
       '등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
   }catch(_){$('msg').textContent='서버에 연결하지 못했습니다.';}
 });
 
-showMe().catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';});
+// 초대 메일 링크로 들어온 경우: 이메일을 미리 채워 둡니다.
+function handleInviteHash(){
+  if(!location.hash)return;
+  const p=new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null,'',location.pathname+location.search);
+  const token=p.get('access_token');
+  if(token){
+    try{
+      const payload=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+      if(payload.email)$('email').value=payload.email;
+    }catch(_){}
+    $('intro').textContent='초대받은 이메일로 별명과 이메일을 입력해 주세요.';
+    $('quickBox').hidden=true;$('registerForm').hidden=false;
+  }
+}
+showMe().then(handleInviteHash).catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';});
 </script>
 </body>
 </html>

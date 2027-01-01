@@ -13,7 +13,7 @@ create table if not exists public.devices (
 -- 장비 소유자 이메일. 버튼 로그인은 이 이메일로 세션을 발급합니다
 alter table public.devices add column if not exists owner_email text;
 
--- 예전 초대 방식에서 쓰던 테이블입니다. 지금은 접속 판정에 쓰지 않습니다.
+-- 초대된 사용자 목록. 여기에 초대됨/활성으로 있거나 관리자(ADMIN_EMAILS)인 경우에만 접속을 허용합니다.
 create table if not exists public.allowed_users (
   email text primary key,
   role text not null default 'member' check (role in ('admin','member')),

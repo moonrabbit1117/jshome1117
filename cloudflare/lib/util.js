@@ -86,11 +86,41 @@ export async function parseSession(req, env) {
   return { email: normEmail(data.email), via: data.via === 'device' ? 'device' : 'google', exp: data.exp };
 }
 
-// 관리자 판정: Google 로그인(via='google') 세션 + ADMIN_EMAILS.
+// 초대 정보: ADMIN_EMAILS이거나 allowed_users에 초대됨/활성으로 있는 경우만 접속 허용.
+// role이 admin이면 관리자 페이지 권한도 있습니다.
+export async function allowedInfo(env, email) {
+  email = normEmail(email);
+  if (isAdminEmail(env, email)) return { allowed: true, isAdmin: true, row: null };
+  const r = await sb(env, `allowed_users?email=eq.${encodeURIComponent(email)}&select=email,role,status,invited_by,created_at,last_login_at`);
+  if (!r.ok) return { allowed: false, isAdmin: false, row: null, dbError: true };
+  const row = (await r.json())[0] || null;
+  const allowed = !!row && (row.status === 'invited' || row.status === 'active');
+  return { allowed, isAdmin: allowed && row.role === 'admin', row };
+}
+
+// 로그인 성공 시 초대 상태를 활성으로 바꾸고 마지막 로그인 시각을 기록합니다.
+export async function markLogin(env, email) {
+  email = normEmail(email);
+  const fields = { status: 'active', last_login_at: new Date().toISOString() };
+  const r = await sb(env, `allowed_users?email=eq.${encodeURIComponent(email)}`, {
+    method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(fields),
+  });
+  if (r.ok && (await r.json()).length) return;
+  if (isAdminEmail(env, email)) {
+    await sb(env, 'allowed_users', {
+      method: 'POST', headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ email, role: 'admin', ...fields }),
+    }).catch(() => null);
+  }
+}
+
+// 관리자 판정: Google 로그인(via='google') 세션 + 관리자 권한(ADMIN_EMAILS 또는 초대 목록의 관리자).
 // 버튼 로그인(via='device') 세션은 관리자 이메일이어도 관리자 권한이 없습니다.
 export async function adminFrom(req, env) {
   const s = await parseSession(req, env);
-  return s && s.via === 'google' && isAdminEmail(env, s.email) ? s.email : null;
+  if (!s || s.via !== 'google') return null;
+  const info = await allowedInfo(env, s.email);
+  return info.isAdmin ? s.email : null;
 }
 
 // 장비 쿠키(dev): 등록된 장비 기록 id를 서명한 쿠키(1년).
