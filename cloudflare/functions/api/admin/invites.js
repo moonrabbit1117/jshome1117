@@ -1,23 +1,13 @@
-import { json, sb, adminFrom, normEmail, isValidEmail, isAdminEmail } from '../../../lib/util.js';
+import { json } from '../../../lib/util.js';
 
-const COLS = 'email,role,status,invited_by,created_at,last_login_at';
-
-export async function onRequestGet({ request, env }) {
-  if (!(await adminFrom(request, env))) return json({ error: 'auth' }, 401);
-  const r = await sb(env, `allowed_users?select=${COLS}&order=created_at.desc`);
-  return r.ok ? json(await r.json()) : json({ error: 'db' }, 502);
+// 예전 방식은 제거됐습니다. 최초 등록은 /api/register, 이후 로그인은 /api/quick-login 을 씁니다.
+// (스냅샷 푸시로는 파일을 삭제할 수 없어 410으로 비활성화만 해 둡니다.)
+export function onRequestPost() {
+  return json({ error: 'gone' }, 410);
 }
-
-// 초대 해제: status를 revoked로 바꿔 이후 접속을 막습니다(기록은 남김).
-export async function onRequestDelete({ request, env }) {
-  if (!(await adminFrom(request, env))) return json({ error: 'auth' }, 401);
-  const email = normEmail(new URL(request.url).searchParams.get('email'));
-  if (!isValidEmail(email)) return json({ error: 'email' }, 400);
-  if (isAdminEmail(env, email)) return json({ error: 'cannot_revoke_admin' }, 400);
-  const r = await sb(env, `allowed_users?email=eq.${encodeURIComponent(email)}`, {
-    method: 'PATCH',
-    headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({ status: 'revoked' }),
-  });
-  return r.ok ? json({ ok: true }) : json({ error: 'db' }, 502);
+export function onRequestGet() {
+  return json({ error: 'gone' }, 410);
+}
+export function onRequestDelete() {
+  return json({ error: 'gone' }, 410);
 }

@@ -26,9 +26,9 @@ a{color:var(--pine);font-weight:500}
   const p=new URLSearchParams(location.hash.slice(1));
   history.replaceState(null,'',location.pathname);
   const msg=document.getElementById('msg');
-  const fail=(text)=>{msg.className='err';msg.innerHTML='';msg.append(text+' ');const a=document.createElement('a');a.href='/gate';a.textContent='로그인 화면으로 돌아가기';msg.append(a);};
+  const fail=(text)=>{msg.className='err';msg.innerHTML='';msg.append(text+' ');const a=document.createElement('a');a.href='/admin';a.textContent='관리자 화면으로 돌아가기';msg.append(a);};
   if(p.get('error')||p.get('error_code')){
-    fail('초대된 계정만 로그인할 수 있습니다. 초대 메일을 받은 Google 계정인지 확인해 주세요.');
+    fail('관리자 Google 계정으로 로그인해 주세요.');
     return;
   }
   const token=p.get('access_token');
@@ -37,7 +37,7 @@ a{color:var(--pine);font-weight:500}
     const r=await fetch('/api/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({access_token:token})});
     if(!r.ok){
       const d=await r.json().catch(()=>({}));
-      fail(d.error==='not_invited'?'초대된 계정만 로그인할 수 있습니다.':'로그인에 실패했습니다. (오류: '+(d.error||r.status)+')');
+      fail(d.error==='not_admin'?'관리자 계정만 Google 로그인을 쓸 수 있습니다. 일반 로그인은 로그인 화면에서 해 주세요.':'로그인에 실패했습니다. (오류: '+(d.error||r.status)+')');
       return;
     }
     let next=sessionStorage.getItem('authNext')||'/';

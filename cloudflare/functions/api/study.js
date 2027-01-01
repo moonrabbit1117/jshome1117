@@ -1,4 +1,4 @@
-import { json, sb, allowedSession } from '../../lib/util.js';
+import { json, sb, parseSession } from '../../lib/util.js';
 import { fetchIssues, parseIssue, publicQuestion } from '../../lib/github-issues.js';
 
 // 매일 3문제 학습 기록 API.
@@ -26,7 +26,7 @@ async function questions(env) {
 }
 
 export async function onRequestGet({ request, env }) {
-  const s = await allowedSession(request, env);
+  const s = await parseSession(request, env);
   if (!s) return json({ error: 'auth' }, 401);
   const url = new URL(request.url);
   const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // KST
@@ -51,7 +51,7 @@ export async function onRequestGet({ request, env }) {
 const norm = (v) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 
 export async function onRequestPost({ request, env }) {
-  const s = await allowedSession(request, env);
+  const s = await parseSession(request, env);
   if (!s) return json({ error: 'auth' }, 401);
   let body;
   try { body = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }

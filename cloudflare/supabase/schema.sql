@@ -1,8 +1,8 @@
 -- Supabase 대시보드 > SQL Editor 에서 실행하세요. (여러 번 실행해도 안전합니다)
 create table if not exists public.devices (
   id uuid primary key default gen_random_uuid(),
-  name text not null,
-  mac text,                       -- 관리용 메모(웹에서는 검증할 수 없는 값)
+  name text not null,             -- 사용자 별명
+  mac text,                       -- 입력받은 MAC 주소(웹에서는 직접 읽을 수 없어 기록으로 판정)
   status text not null default 'pending' check (status in ('pending','active','revoked')),
   enroll_code_hash text,          -- 등록 코드의 해시(코드 원문은 저장하지 않음)
   enroll_expires_at timestamptz,
@@ -11,11 +11,10 @@ create table if not exists public.devices (
   enrolled_at timestamptz
 );
 
--- 장비 소유자(초대된 Google 이메일). 지정하면 그 계정으로 로그인한 경우에만 등록/접속 가능
+-- 장비 소유자 이메일. 버튼 로그인은 이 이메일로 세션을 발급합니다
 alter table public.devices add column if not exists owner_email text;
 
--- 초대된 사용자 목록. Google 로그인 이메일이 여기에 invited/active로 있거나
--- 관리자(ADMIN_EMAILS)인 경우에만 접속을 허용합니다.
+-- 예전 초대 방식에서 쓰던 테이블입니다. 지금은 접속 판정에 쓰지 않습니다.
 create table if not exists public.allowed_users (
   email text primary key,
   role text not null default 'member' check (role in ('admin','member')),

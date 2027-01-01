@@ -18,105 +18,83 @@ label{display:block;font-weight:500;margin-bottom:14px}
 input{display:block;width:100%;margin-top:6px;padding:11px 12px;font:inherit;border:1px solid var(--rule);border-radius:4px;background:var(--white)}
 button{font:inherit;font-weight:500;cursor:pointer;padding:11px 22px;border-radius:4px;border:0;background:var(--pine);color:var(--white)}
 button.ghost{background:transparent;color:var(--pine);border:1px solid var(--pine)}
+button.big{font-size:1.125rem;padding:14px 32px}
 .err{color:var(--danger);min-height:1.5em;margin:0 0 8px;font-size:.9375rem}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.hint{font-size:.9rem}
+.adminlink{margin-top:40px;font-size:.9rem}
 :focus-visible{outline:3px solid var(--pine);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
-  <h1>초대된 계정과 등록된 장비만 접속할 수 있습니다</h1>
-  <p id="intro">초대받은 Google 계정으로 로그인해 주세요.</p>
+  <h1>로그인</h1>
+  <p id="intro">확인 중입니다…</p>
   <p class="err" id="msg" role="alert"></p>
 
-  <div id="loginBox">
-    <button id="googleBtn" type="button">Google로 로그인</button>
-  </div>
-
-  <div id="userBox" hidden>
-    <p><strong id="email"></strong> 계정으로 로그인했습니다.</p>
-    <p id="deviceState"></p>
-    <form id="enrollForm" hidden>
-      <label>장비 등록 코드<input id="code" autocomplete="off" placeholder="XXXXX-XXXXX" required></label>
-      <p>관리자에게 받은 등록 코드를 입력하면 이 장비가 등록됩니다. 코드는 15분 동안 한 번만 쓸 수 있습니다.</p>
-      <button type="submit">이 장비 등록</button>
-    </form>
+  <div id="quickBox" hidden>
+    <p><strong id="who"></strong> 님으로 등록된 장비입니다.</p>
+    <button id="quickBtn" type="button" class="big">로그인 하기</button>
     <div class="row">
-      <button id="homeBtn" type="button" hidden>대문페이지로 이동</button>
-      <button id="adminBtn" type="button" class="ghost" hidden>어드민 페이지</button>
-      <button id="logoutBtn" type="button" class="ghost">로그아웃</button>
+      <button id="showFormBtn" type="button" class="ghost">다른 정보로 등록하기</button>
     </div>
   </div>
+
+  <form id="registerForm" hidden>
+    <p>처음 접속하는 장비에서는 별명, 이메일, MAC 주소를 한 번만 입력해 주세요. 입력하면 바로 로그인되고, 다음부터는 “로그인 하기” 버튼만 누르면 됩니다.</p>
+    <label>별명<input id="nickname" maxlength="30" autocomplete="nickname" placeholder="예) 토끼옥" required></label>
+    <label>이메일 주소<input id="email" type="email" autocomplete="email" placeholder="name@gmail.com" required></label>
+    <label>MAC 주소<input id="mac" autocomplete="off" placeholder="AA:BB:CC:DD:EE:FF" required></label>
+    <p class="hint">MAC 주소는 윈도우에서 명령 프롬프트에 <code>ipconfig /all</code> 을 입력하면 “물리적 주소”로 나옵니다.</p>
+    <button type="submit" class="big">등록하고 로그인 하기</button>
+  </form>
+
+  <p class="adminlink"><a href="/admin">관리자 페이지</a></p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
 const post=(url,data)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data||{})});
 
-async function googleLogin(next){
-  const cfg=await (await fetch('/api/config')).json();
-  sessionStorage.setItem('authNext',next||'/');
-  location.href=cfg.supabaseUrl+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(location.origin+'/auth/callback');
-}
-$('googleBtn').addEventListener('click',()=>googleLogin('/').catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';}));
-
 async function showMe(){
-  const r=await fetch('/api/me');
-  if(!r.ok){$('loginBox').hidden=false;$('userBox').hidden=true;return;}
-  const me=await r.json();
-  $('intro').textContent='로그인은 됐어요. 이 장비 등록만 확인하면 됩니다.';
-  $('loginBox').hidden=true;$('userBox').hidden=false;
-  $('email').textContent=me.email;
-  $('adminBtn').hidden=!me.isAdmin;
+  const me=await (await fetch('/api/me')).json();
+  if(me.loggedIn){location.href='/';return;}
   if(me.deviceRegistered){
-    $('deviceState').textContent='이 장비는 등록된 장비입니다.';
-    $('enrollForm').hidden=true;$('homeBtn').hidden=false;
+    $('intro').textContent='버튼만 누르면 로그인됩니다.';
+    $('who').textContent=me.nickname||me.email||'';
+    $('quickBox').hidden=false;$('registerForm').hidden=true;
   }else{
-    const reasons={
-      no_cookie:'이 브라우저에 장비 등록 표시가 남아 있지 않습니다. 등록 코드를 입력해 주세요.',
-      bad_signature:'예전 장비 등록 표시가 지금 설정과 맞지 않습니다. 등록 코드를 새로 입력해 주세요.',
-      bad_format:'장비 등록 표시가 올바르지 않습니다. 등록 코드를 새로 입력해 주세요.',
-      owner_mismatch:'이 장비는 다른 계정용으로 등록돼 있습니다.',
-      not_found:'등록됐던 장비를 찾을 수 없습니다. 등록 코드를 새로 입력해 주세요.',
-      not_active:'등록됐던 장비가 해제된 상태입니다. 등록 코드를 새로 입력해 주세요.',
-      db_error:'장비 정보를 확인하지 못했습니다. 잠시 뒤 새로고침해 주세요.'
-    };
-    $('deviceState').textContent=reasons[me.deviceReason]||'이 장비는 아직 등록되지 않았습니다.';
-    $('enrollForm').hidden=false;$('homeBtn').hidden=true;
+    $('intro').textContent='처음 접속하는 장비입니다.';
+    $('quickBox').hidden=true;$('registerForm').hidden=false;
   }
 }
 
-// 초대 메일 링크로 들어온 경우: 주소의 토큰으로 세션을 만들고 해시를 지웁니다.
-async function handleHash(){
-  if(!location.hash)return;
-  const p=new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null,'',location.pathname+location.search);
-  if(p.get('error')||p.get('error_code')){
-    $('msg').textContent='초대된 계정만 로그인할 수 있습니다. 초대 메일을 받은 Google 계정인지 확인해 주세요.';
-    return;
-  }
-  const token=p.get('access_token');
-  if(!token)return;
-  const r=await post('/api/session',{access_token:token});
-  if(!r.ok){
-    const d=await r.json().catch(()=>({}));
-    $('msg').textContent=d.error==='not_invited'?'초대된 계정만 로그인할 수 있습니다.':'로그인에 실패했습니다. 다시 시도해 주세요.';
-  }
-}
-
-$('enrollForm').addEventListener('submit',async e=>{
-  e.preventDefault();$('msg').textContent='';
+$('quickBtn').addEventListener('click',async()=>{
+  $('msg').textContent='';
   try{
-    const r=await post('/api/enroll',{code:$('code').value});
+    const r=await post('/api/quick-login');
     if(r.ok){location.href='/';return;}
-    const d=await r.json().catch(()=>({}));
-    $('msg').textContent=d.error==='owner_mismatch'?'이 장비는 다른 계정용으로 등록돼 있습니다.':'코드가 올바르지 않거나 만료되었습니다.';
+    $('msg').textContent='등록된 장비가 아니거나, 관리자가 MAC 주소를 삭제했습니다. 아래에 정보를 다시 입력해 주세요.';
+    $('quickBox').hidden=true;$('registerForm').hidden=false;
   }catch(_){$('msg').textContent='서버에 연결하지 못했습니다.';}
 });
-$('homeBtn').addEventListener('click',()=>{location.href='/';});
-$('adminBtn').addEventListener('click',()=>{location.href='/admin';});
-$('logoutBtn').addEventListener('click',async()=>{await post('/api/logout');location.reload();});
+$('showFormBtn').addEventListener('click',()=>{$('quickBox').hidden=true;$('registerForm').hidden=false;});
 
-handleHash().then(showMe).catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';});
+$('registerForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('msg').textContent='';
+  try{
+    const r=await post('/api/register',{nickname:$('nickname').value,email:$('email').value,mac:$('mac').value});
+    if(r.ok){location.href='/';return;}
+    const d=await r.json().catch(()=>({}));
+    $('msg').textContent=
+      d.error==='nickname'?'별명을 입력해 주세요.':
+      d.error==='email'?'이메일 주소 형식이 올바르지 않습니다.':
+      d.error==='mac'?'MAC 주소 형식이 올바르지 않습니다. (예: AA:BB:CC:DD:EE:FF)':
+      d.error==='mac_in_use'?'이 MAC 주소는 다른 이메일로 이미 등록돼 있습니다. 관리자에게 문의해 주세요.':
+      '등록하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  }catch(_){$('msg').textContent='서버에 연결하지 못했습니다.';}
+});
+
+showMe().catch(()=>{$('msg').textContent='서버에 연결하지 못했습니다.';});
 </script>
 </body>
 </html>
