@@ -1,5 +1,5 @@
 import { json, sb, parseSession } from '../../lib/util.js';
-import { fetchIssues, parseIssue, publicQuestion } from '../../lib/github-issues.js';
+import { fetchIssues, fetchComments, parseIssue, publicQuestion } from '../../lib/github-issues.js';
 
 // 매일 3문제 학습 기록 API.
 // 문제는 naute(경범) GitHub 저장소(env.GITHUB_REPO, 기본 naute0/study)의 이슈에서 가져옵니다.
@@ -20,10 +20,11 @@ function nextMonth(month) {
 }
 
 async function questions(env) {
-  const res = await fetchIssues(env);
+  const [res, comments] = await Promise.all([fetchIssues(env), fetchComments(env)]);
   if (!res.ok) return res;
+  const byIssue = comments.ok ? comments.byIssue : {};
   // 2026-11-16부터의 모든 문제를 불러옵니다.
-  const questions = res.issues.map(parseIssue)
+  const questions = res.issues.map((i) => parseIssue(i, byIssue[i.number] || []))
     .filter((q) => q.date && q.date >= '2026-11-16')
     .sort((a, b) => a.date.localeCompare(b.date) || a.number - b.number);
   return { ok: true, repo: res.repo, questions };
@@ -49,6 +50,14 @@ export async function onRequestGet({ request, env }) {
     questions: qs.questions.filter((q) => q.date === date).map(publicQuestion),
     answers, days,
     questionDates: [...new Set(qs.questions.map((q) => q.date).filter((d) => d.startsWith(month)))],
+    // 날짜별 문제 수와 완료 수(제출 답안 댓글이 있거나 내가 답한 문제)
+    dateInfo: Object.fromEntries(
+      [...new Set(qs.questions.map((q) => q.date).filter((d) => d.startsWith(month)))].map((d) => {
+        const dayQs = qs.questions.filter((q) => q.date === d);
+        const mine = new Set(answers.filter((a) => a.question_date === d).map((a) => a.question_id));
+        return [d, { total: dayQs.length, completed: dayQs.filter((q) => q.submitted || mine.has(q.id)).length }];
+      }),
+    ),
   });
 }
 

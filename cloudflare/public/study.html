@@ -45,6 +45,10 @@ aside .sub{color:var(--muted);font-size:.9rem;margin:0 0 20px}
 .cal button.today{border-color:var(--pine);font-weight:700}
 .cal button .dot{display:block;font-size:.65rem;line-height:1;color:var(--pine)}
 .cal button.sel .dot{color:var(--white)}
+.cal .num{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%}
+.cal button.done .num{background:#2E9E5B;color:#fff;font-weight:700}
+.cal button.partial .num{box-shadow:inset 0 0 0 2px #2E9E5B;color:#1E7A44;font-weight:700}
+.cal button.done .dot{color:#1E7A44;font-weight:600}
 main{padding:32px clamp(20px,4vw,48px);max-width:860px;width:100%;margin:0 auto}
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 main h2{margin:0 0 4px;font-size:1.5rem}
@@ -115,7 +119,7 @@ main h2{margin:0 0 4px;font-size:1.5rem}
 <script>
 const $=id=>document.getElementById(id);
 $('menuBtn').addEventListener('click',()=>$('mobileMenu').classList.toggle('open'));
-let state={today:null,date:null,month:null,days:{},questionDates:[],answers:{}};
+let state={today:null,date:null,month:null,days:{},questionDates:[],dateInfo:{},answers:{}};
 const fmt=d=>d.toISOString().slice(0,10);
 function shiftMonth(m,delta){const[y,mo]=m.split('-').map(Number);const d=new Date(Date.UTC(y,mo-1+delta,1));return fmt(d).slice(0,7);}
 async function load(date,month){
@@ -124,7 +128,7 @@ async function load(date,month){
   if(r.status===401){location.href='/gate';return;}
   if(!r.ok){const e=await r.json().catch(()=>({}));$('dateTitle').textContent='문제를 불러오지 못했어요';$('panel').innerHTML='<div class="empty">'+(e.error==='github_unavailable'?'문제를 가져오지 못했어요. 잠시 후 다시 시도해 주세요.':'기록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')+'</div>';return;}
   const d=await r.json();
-  state={today:d.today,date:d.date,month:d.month,days:d.days,questionDates:d.questionDates,
+  state={today:d.today,date:d.date,month:d.month,days:d.days,questionDates:d.questionDates,dateInfo:d.dateInfo||{},
          answers:Object.fromEntries(d.answers.map(a=>[a.question_id,a]))};
   renderCal(); renderStats(d.answers); renderQuestions(d.questions);
 }
@@ -144,9 +148,11 @@ function renderCal(){
   for(let i=0;i<lead;i++)h+='<span></span>';
   for(let day=1;day<=last;day++){
     const ds=state.month+'-'+String(day).padStart(2,'0');
-    const rec=state.days[ds], hasQ=state.questionDates.includes(ds);
-    const dot=rec?('● '+rec.correct+'/'+rec.answered):(hasQ?'○':'');
-    h+='<button data-date="'+ds+'" class="'+(ds===state.date?'sel ':'')+(ds===state.today?'today':'')+'">'+day+'<span class="dot">'+dot+'</span></button>';
+    const rec=state.days[ds], hasQ=state.questionDates.includes(ds), info=state.dateInfo[ds];
+    const done=info&&info.total>0&&info.completed>=info.total;
+    const partial=info&&info.completed>0&&!done;
+    const dot=rec?('● '+rec.correct+'/'+rec.answered):(info?info.completed+'/'+info.total:(hasQ?'○':''));
+    h+='<button data-date="'+ds+'" class="'+(ds===state.date?'sel ':'')+(ds===state.today?'today ':'')+(done?'done':partial?'partial':'')+'"><span class="num">'+day+'</span><span class="dot">'+dot+'</span></button>';
   }
   $('cal').innerHTML=h;
   $('cal').querySelectorAll('button[data-date]').forEach(b=>b.onclick=()=>load(b.dataset.date,state.month));

@@ -65,6 +65,11 @@ globalThis.fetch = async (url, init = {}) => {
       return new Response(null, { status: 204 });
     }
   }
+  if (url.includes('/issues/comments')) return Response.json([
+    { issue_url: 'https://api.github.com/repos/naute0/study/issues/101', body: '제출 답안: ④', created_at: '2026-12-28T01:00:00Z' },
+    { issue_url: 'https://api.github.com/repos/naute0/study/issues/101', body: '정답: ④ 자료 결합도', created_at: '2026-12-28T02:00:00Z' },
+    { issue_url: 'https://api.github.com/repos/naute0/study/issues/102', body: '제출 답안: ②', created_at: '2026-12-28T01:00:00Z' },
+  ]);
   if (url.startsWith('https://api.github.com')) return Response.json([
     { number: 101, title: '[2026-12-28] 소프트웨어 설계 - 결합도', html_url: 'https://github.com/naute0/study/issues/101', created_at: '2026-12-28T00:00:00Z',
       body: '결합도가 가장 약한 것은?\n① 내용 결합도\n② 공통 결합도\n③ 외부 결합도\n④ 자료 결합도\n정답: ④ 자료 결합도' },
@@ -155,6 +160,9 @@ assert.equal(st.questions.length, 3); assert.ok(!JSON.stringify(st.questions).in
   assert.ok(!parsed.question.includes('참고 출처') && !parsed.question.includes('어떤 책'));
   const guided = parseIssue({ number: 1000, title: '[2026-11-16] 테스트', created_at: '2026-11-16T00:00:00Z', html_url: 'https://github.com/x/y/issues/1000', body: '다음 중 옳은 것은?\n① ~ ④ 중 하나를 선택하시오.\n① 하나\n② 둘\n③ 셋\n④ 넷\n정답: ②' });
   assert.deepEqual(guided.options, ['하나', '둘', '셋', '넷']); assert.equal(guided.answer, '둘');
+  const commented = parseIssue({ number: 1001, title: '[2026-11-16] 테스트', created_at: '2026-11-16T00:00:00Z', html_url: 'https://github.com/x/y/issues/1001', body: '옳은 것은?\n① 하나\n② 둘\n③ 셋\n④ 넷' },
+    [{ body: '내 답: ③' }, { body: '답안지\n정답: ③ 셋\n해설: …' }]);
+  assert.equal(commented.answer, '셋'); assert.equal(commented.submitted, true);
 assert.ok(!JSON.stringify(st).includes('자료 결합도\",\"answer')); ok('naute GitHub 이슈 문제, 목록에 정답이 없음');
 const wrong = await (await study.onRequestPost({ request: req('/api/study', { method: 'POST', body: { question_id: 'gh-101', answer: '내용 결합도' }, cookie: mem }), env })).json();
 assert.equal(wrong.isCorrect, false); assert.equal(wrong.correctAnswer, '자료 결합도'); ok('오답 채점 + 채점 후 정답 공개');
@@ -167,6 +175,8 @@ const stAdm = await (await study.onRequestGet({ request: req('/api/study?date=20
 assert.equal(stAdm.answers.length, 0); ok('다른 사용자의 답안 기록은 보이지 않음');
 const st2 = await (await study.onRequestGet({ request: req('/api/study?date=2026-12-28&month=2026-12', { cookie: mem }), env })).json();
 assert.equal(st2.answers.length, 2); assert.equal(st2.days['2026-12-28'].correct, 1); ok('월 누적 기록 조회');
+assert.equal(st2.dateInfo['2026-12-28'].total, 3);
+assert.equal(st2.dateInfo['2026-12-28'].completed, 3); ok('제출 답안 댓글 있는 날짜는 완료로 집계');
 
 // 초대 삭제하면 즉시 차단
 assert.equal((await invites.onRequestDelete({ request: req('/api/admin/invites?email=member@x.com', { method: 'DELETE', cookie: adm }), env })).status, 200);
