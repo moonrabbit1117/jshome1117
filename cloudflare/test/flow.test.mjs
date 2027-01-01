@@ -173,11 +173,11 @@ assert.equal((await gate('/', mem)).status, 302); ok('초대 삭제 후 접속 �
 
 // 메모 서버 저장: 둘 다 보이고, 작성자는 계정으로 정해지고, 본인 것만 삭제
 assert.equal((await notes.onRequestGet({ request: req('/api/notes'), env })).status, 401); ok('로그인 없이 메모 불가');
-const n1 = await notes.onRequestPost({ request: req('/api/notes', { method: 'POST', body: { text: '퇴근할 때 우유 사 와~', author: '남편' }, cookie: adm }), env });
+const n1 = await notes.onRequestPost({ request: req('/api/notes', { method: 'POST', body: { text: '퇴근할 때 우유 사 와~', author: '바다사자' }, cookie: adm }), env });
 assert.equal(n1.status, 200);
 const n1Body = await n1.json();
 assert.equal(n1Body.notes[0].text, '퇴근할 때 우유 사 와~'); assert.equal(n1Body.notes[0].mine, true);
-assert.notEqual(n1Body.notes[0].author, '남편'); ok('메모 저장, 작성자는 로그인 계정으로 결정');
+assert.notEqual(n1Body.notes[0].author, '바다사자'); ok('메모 저장, 작성자는 로그인 계정으로 결정');
 tables.allowed_users.push({ email: 'moonrabbit1117@gmail.com', role: 'admin', status: 'active' });
 const wife = cookieOf(await googleLogin('moonrabbit1117@gmail.com'));
 await notes.onRequestPost({ request: req('/api/notes', { method: 'POST', body: { text: '주말에 파스타 해 먹자' }, cookie: wife }), env });
@@ -185,7 +185,7 @@ tables.allowed_users.push({ email: 'rod0528zero@gmail.com', role: 'member', stat
 const husb = cookieOf(await googleLogin('rod0528zero@gmail.com'));
 const seen = await (await notes.onRequestGet({ request: req('/api/notes', { cookie: husb }), env })).json();
 assert.equal(seen.notes.length, 2);
-assert.equal(seen.notes.find((x) => x.text.includes('파스타')).author, '아내'); ok('상대 메모도 보임');
+assert.equal(seen.notes.find((x) => x.text.includes('파스타')).author, '쮸쮸'); ok('상대 메모도 보임');
 const wifeNote = seen.notes.find((x) => x.text.includes('파스타'));
 assert.equal((await notes.onRequestDelete({ request: req('/api/notes?id=' + wifeNote.id, { method: 'DELETE', cookie: husb }), env })).status, 404);
 ok('남의 메모는 삭제 불가');

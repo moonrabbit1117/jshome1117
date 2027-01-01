@@ -48,13 +48,14 @@ async function requireUser(request, env) {
 }
 
 function authorOf(email) {
-  if (email === 'rod0528zero@gmail.com') return '남편';
-  if (email === 'moonrabbit1117@gmail.com') return '아내';
+  if (email === 'rod0528zero@gmail.com') return '바다사자';
+  if (email === 'moonrabbit1117@gmail.com') return '쮸쮸';
   return email.split('@')[0];
 }
 
+const RENAMED = { '아내': '쮸쮸', '남편': '바다사자' };
 const pub = (n, email) => ({
-  id: n.id, author: n.author, text: n.text, created_at: n.created_at, mine: n.email === email,
+  id: n.id, author: RENAMED[n.author] || n.author, text: n.text, created_at: n.created_at, mine: n.email === email,
 });
 
 export async function onRequestGet({ request, env }) {

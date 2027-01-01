@@ -301,7 +301,7 @@ function renderNotes(notes){
     const card=document.createElement('div'); card.className='note';
     const who=document.createElement('div'); who.className='who';
     const badge=document.createElement('span');
-    badge.className='badge '+(n.author==='아내'?'wife':'husband'); badge.textContent=n.author;
+    badge.className='badge '+(n.author==='쮸쮸'?'wife':'husband'); badge.textContent=n.author;
     const p=document.createElement('p'); p.textContent=n.text;
     who.append(badge,p);
     const side=document.createElement('div');
