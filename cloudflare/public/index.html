@@ -212,18 +212,13 @@ footer{padding:32px 0;font-size:.75rem;color:var(--muted)}
       <h2 style="margin-bottom:12px">서로에게 남기는 말</h2>
       <p class="sub" style="margin-bottom:28px">장보기 부탁이나 짧은 안부를 편하게 남겨두세요.</p>
       <form class="note-form" id="noteForm">
-        <div class="authors">
-          <span style="margin-right:4px">작성자:</span>
-          <button type="button" class="author" data-author="남편">남편</button>
-          <button type="button" class="author" data-author="아내">아내</button>
-        </div>
         <div class="note-row">
           <input id="noteInput" type="text" maxlength="120" placeholder="예: 퇴근할 때 우유 하나만 사 와~" required>
           <button type="submit">남기기</button>
         </div>
       </form>
       <div id="notesList"></div>
-      <p class="empty" id="notesEmpty">아직 남긴 메모가 없어요. 메모는 지금 이 브라우저에만 저장돼요.</p>
+      <p class="empty" id="notesEmpty">아직 남긴 메모가 없어요.</p>
     </div>
   </section>
 </main>
@@ -288,18 +283,18 @@ $('#modalClose').addEventListener('click',closeModal);
 $('#modalOk').addEventListener('click',closeModal);
 $('#overlay').addEventListener('click',e=>{if(e.target===$('#overlay'))closeModal();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
-// 메모 (이 브라우저에만 저장)
-const KEY='jshome1117-notes';
-let author='아내';
-function setAuthor(a){author=a;$$('.author').forEach(b=>b.classList.toggle('on',b.dataset.author===a));}
-$$('.author').forEach(b=>b.addEventListener('click',()=>setAuthor(b.dataset.author)));
-setAuthor('아내');
-fetch('/api/me').then(r=>r.json()).then(d=>{
-  if(d.email==='rod0528zero@gmail.com')setAuthor('남편');
-}).catch(()=>null);
-function loadNotes(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch{return[];}}
-function renderNotes(){
-  const notes=loadNotes(), list=$('#notesList');
+// 메모 (서버 저장 — 둘 다 보임)
+function noteTime(iso){
+  const d=new Date(iso), t=new Date();
+  const hm=`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const sameDay=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  if(sameDay(d,t))return '오늘 '+hm;
+  const y=new Date(t); y.setDate(t.getDate()-1);
+  if(sameDay(d,y))return '어제 '+hm;
+  return `${d.getMonth()+1}월 ${d.getDate()}일 ${hm}`;
+}
+function renderNotes(notes){
+  const list=$('#notesList');
   list.replaceChildren();
   $('#notesEmpty').style.display=notes.length?'none':'block';
   for(const n of notes){
@@ -309,19 +304,31 @@ function renderNotes(){
     badge.className='badge '+(n.author==='아내'?'wife':'husband'); badge.textContent=n.author;
     const p=document.createElement('p'); p.textContent=n.text;
     who.append(badge,p);
-    const t=document.createElement('time'); t.textContent=n.time;
-    card.append(who,t); list.append(card);
+    const side=document.createElement('div');
+    side.style.cssText='display:flex;flex-direction:column;align-items:flex-end;gap:4px';
+    const t=document.createElement('time'); t.textContent=noteTime(n.created_at);
+    side.append(t);
+    if(n.mine){
+      const del=document.createElement('button'); del.type='button'; del.textContent='삭제';
+      del.style.cssText='background:none;border:0;padding:0;font-size:.75rem;color:var(--muted);cursor:pointer';
+      del.addEventListener('click',async()=>{
+        const r=await fetch('/api/notes?id='+encodeURIComponent(n.id),{method:'DELETE'});
+        if(r.ok)renderNotes((await r.json()).notes);
+      });
+      side.append(del);
+    }
+    card.append(who,side); list.append(card);
   }
 }
-renderNotes();
-$('#noteForm').addEventListener('submit',e=>{
+fetch('/api/notes').then(r=>r.ok?r.json():null).then(d=>{
+  if(d)renderNotes(d.notes);
+  else $('#notesEmpty').textContent='메모를 불러오지 못했어요.';
+}).catch(()=>{$('#notesEmpty').textContent='메모를 불러오지 못했어요.';});
+$('#noteForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const text=$('#noteInput').value.trim(); if(!text)return;
-  const d=new Date();
-  const time=`오늘 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
-  const notes=[{author,text,time},...loadNotes()].slice(0,50);
-  localStorage.setItem(KEY,JSON.stringify(notes));
-  $('#noteInput').value=''; renderNotes();
+  const r=await fetch('/api/notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+  if(r.ok){$('#noteInput').value='';renderNotes((await r.json()).notes);}
 });
 </script>
 </body>

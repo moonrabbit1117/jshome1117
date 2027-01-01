@@ -14,9 +14,11 @@ import * as invites from '../functions/api/admin/invites.js';
 import * as devices from '../functions/api/admin/devices.js';
 import { onRequestGet as issues } from '../functions/api/issues.js';
 import * as study from '../functions/api/study.js';
+import * as notes from '../functions/api/notes.js';
 
 const tables = { devices: [], allowed_users: [], study_answers: [] };
 const inviteCalls = [];
+let notesObject = null;
 globalThis.fetch = async (url, init = {}) => {
   const u = new URL(url); const m = (init.method || 'GET').toUpperCase();
   if (u.pathname === '/auth/v1/user') {
@@ -33,6 +35,13 @@ globalThis.fetch = async (url, init = {}) => {
     if (b.email.startsWith('rate@')) return Response.json({ code: 'over_email_send_rate_limit', msg: 'rate limit' }, { status: 429 });
     if (b.email.startsWith('exists@')) return Response.json({ code: 'email_exists', msg: 'User already registered' }, { status: 422 });
     return Response.json({ id: crypto.randomUUID(), email: b.email });
+  }
+  if (u.pathname === '/storage/v1/bucket') return Response.json({ name: 'jshome1117-notes' });
+  if (u.pathname === '/storage/v1/object/jshome1117-notes/notes.json') {
+    if (m === 'GET') return notesObject === null
+      ? Response.json({ error: 'not found' }, { status: 404 })
+      : new Response(notesObject, { headers: { 'Content-Type': 'application/json' } });
+    if (m === 'POST') { notesObject = init.body; return Response.json({ Key: 'jshome1117-notes/notes.json' }); }
   }
   const table = u.pathname.replace('/rest/v1/', '');
   if (tables[table]) {
@@ -161,6 +170,27 @@ assert.equal(st2.answers.length, 2); assert.equal(st2.days['2026-12-28'].correct
 assert.equal((await invites.onRequestDelete({ request: req('/api/admin/invites?email=member@x.com', { method: 'DELETE', cookie: adm }), env })).status, 200);
 assert.ok(!tables.allowed_users.some((u) => u.email === 'member@x.com'));
 assert.equal((await gate('/', mem)).status, 302); ok('초대 삭제 후 접속 차단');
+
+// 메모 서버 저장: 둘 다 보이고, 작성자는 계정으로 정해지고, 본인 것만 삭제
+assert.equal((await notes.onRequestGet({ request: req('/api/notes'), env })).status, 401); ok('로그인 없이 메모 불가');
+const n1 = await notes.onRequestPost({ request: req('/api/notes', { method: 'POST', body: { text: '퇴근할 때 우유 사 와~', author: '남편' }, cookie: adm }), env });
+assert.equal(n1.status, 200);
+const n1Body = await n1.json();
+assert.equal(n1Body.notes[0].text, '퇴근할 때 우유 사 와~'); assert.equal(n1Body.notes[0].mine, true);
+assert.notEqual(n1Body.notes[0].author, '남편'); ok('메모 저장, 작성자는 로그인 계정으로 결정');
+tables.allowed_users.push({ email: 'moonrabbit1117@gmail.com', role: 'admin', status: 'active' });
+const wife = cookieOf(await googleLogin('moonrabbit1117@gmail.com'));
+await notes.onRequestPost({ request: req('/api/notes', { method: 'POST', body: { text: '주말에 파스타 해 먹자' }, cookie: wife }), env });
+tables.allowed_users.push({ email: 'rod0528zero@gmail.com', role: 'member', status: 'active' });
+const husb = cookieOf(await googleLogin('rod0528zero@gmail.com'));
+const seen = await (await notes.onRequestGet({ request: req('/api/notes', { cookie: husb }), env })).json();
+assert.equal(seen.notes.length, 2);
+assert.equal(seen.notes.find((x) => x.text.includes('파스타')).author, '아내'); ok('상대 메모도 보임');
+const wifeNote = seen.notes.find((x) => x.text.includes('파스타'));
+assert.equal((await notes.onRequestDelete({ request: req('/api/notes?id=' + wifeNote.id, { method: 'DELETE', cookie: husb }), env })).status, 404);
+ok('남의 메모는 삭제 불가');
+assert.equal((await notes.onRequestDelete({ request: req('/api/notes?id=' + wifeNote.id, { method: 'DELETE', cookie: wife }), env })).status, 200);
+ok('본인 메모 삭제');
 
 const iss = await issues({ env }); assert.equal(iss.status, 200); ok('이슈 API(GitHub 모의) 응답');
 console.log(`\n${n} checks passed`);
